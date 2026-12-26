@@ -5,97 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Admin Roly's</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=1">
+<meta name="theme-color" content="#0A0A0A">
 <style>
-:root{--red:#EC142E;--ink:#0A0A0A;--soft:#5d5d5d;--line:#dedede;--bg:#f3f3f3;--ok:#1d8a4a;}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-[hidden]{display:none!important}
-body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4;padding-bottom:96px}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1a6fcc;outline-offset:2px}
-header{background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
-.barra{max-width:860px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
-.barra img{height:44px;background:#fff;border-radius:8px;padding:3px 6px}
-.barra h1{font:400 26px/1 'Bebas Neue',sans-serif;flex:1}
-.barra a{color:#fff;font-weight:600;font-size:14px}
-nav{max-width:860px;margin:auto;display:flex;padding:0 8px;overflow-x:auto}
-nav button{background:none;border:0;color:#bbb;padding:12px;font-weight:600;border-bottom:4px solid transparent;white-space:nowrap}
-nav button[aria-selected=true]{color:#fff;border-color:var(--red)}
-main{max-width:860px;margin:auto;padding:16px}
-.caja{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
-.pad{padding:16px}
-h2{font:400 24px/1.1 'Bebas Neue',sans-serif;margin-bottom:4px}
-.ayuda{color:var(--soft);font-size:14px;margin-bottom:12px}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:#e2e2e2;border-radius:10px;padding:4px;margin-bottom:12px}
-.seg button{border:0;background:none;padding:10px;border-radius:7px;font-weight:700}
-.seg button[aria-pressed=true]{background:#fff}
-.cat{font:400 20px/1 'Bebas Neue',sans-serif;padding:14px 16px 10px;background:#fafafa;border-bottom:1px solid var(--line)}
-.plato{padding:12px 16px;border-bottom:1px solid var(--line)}
-.plato:last-child{border:0}
-.plato.off .nom{color:#777;text-decoration:line-through}
-.fila{display:flex;align-items:center;gap:10px}
-.nom{flex:1;font-weight:600;min-width:0}
-.vars{display:grid;gap:8px;margin-top:8px}
-.var{display:flex;align-items:center;gap:10px}
-.var>span:first-child{flex:1;color:var(--soft);font-size:15px}
-.precio{display:flex;align-items:center;gap:4px;font-weight:700}
-.precio input{width:86px}
-.campo,.precio input{border:1.5px solid #b9b9b9;border-radius:8px;padding:9px 10px;background:#fff;font-size:16px;width:100%}
-.precio input{width:86px;text-align:right;font-variant-numeric:tabular-nums}
-.precio input.cambio{border-color:var(--red);background:#fff4f5}
-.neto{font-size:13px;color:var(--soft);margin-top:4px;text-align:right}
-.sw{position:relative;width:52px;height:30px;border-radius:99px;border:0;background:#9b9b9b;flex:none}
-.sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
-.sw[aria-checked=true]{background:var(--ok)}.sw[aria-checked=true]::after{left:25px}
-.lnk{background:none;border:0;color:var(--soft);font-size:14px;text-decoration:underline;padding:8px 0}
-.btn{border:0;border-radius:10px;padding:13px 18px;font-weight:700;background:var(--red);color:#fff}
-.btn.sec{background:#fff;color:var(--ink);border:1.5px solid #b9b9b9}
-.btn:disabled{opacity:.5}
-label.l{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
-.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.dos .campo{min-width:0}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1.5px solid #b9b9b9;background:#fff;border-radius:8px;padding:8px 11px;font-size:14px;font-weight:600}
-.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.guardar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
-.guardar .btn{flex:1;max-width:420px}.guardar .sec{flex:none}
-#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;max-width:90vw;z-index:20}
-#toast.err{background:#a40d1f}
-.entrada{max-width:380px;margin:8vh auto;padding:20px;text-align:center}
-.entrada img{height:110px;margin-bottom:16px}
-.entrada .campo{text-align:center;margin:12px 0;font-size:20px}
-.mov{padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px}
-.mov small{display:block;color:var(--soft);font-size:13px}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.cat{font:400 22px/1.1 Anton,sans-serif;text-transform:uppercase;padding:14px 20px;background:var(--ink);color:#fff}
+.plato{padding:12px 20px;border-bottom:1px solid var(--line)}.plato:last-child{border:0}
+.fila{display:flex;align-items:center;gap:12px}.nom{flex:1;min-width:0;font-size:18px;font-weight:600}
+.lnk{color:var(--soft)}
+.mov{padding:12px 20px;border-bottom:1px solid var(--line)}.mov small{display:block;color:var(--soft);font-size:15px}
+#cPills{margin-bottom:16px}
+
+.vars{display:grid;gap:10px;margin-top:10px}.var{display:flex;align-items:center;gap:12px}.var>span:first-child{flex:1;color:var(--soft)}
+.precio{display:flex;align-items:center;gap:6px;font-weight:600;font-size:18px}
+.precio input{width:92px;min-height:48px;border:2px solid #8a8a8a;border-radius:6px;padding:8px 10px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.precio input.cambio{border-color:var(--red);background:#fff1f2}
+.neto{font-size:16px;color:var(--soft);margin-top:4px}
+.sw{min-height:48px;width:114px;border-radius:6px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-weight:700;font-size:16px;flex:none}
+.sw::after{content:'Agotado'}.sw[aria-checked=true]{background:var(--verb);border-color:var(--ver);color:var(--vert)}.sw[aria-checked=true]::after{content:'Disponible'}
+#listaPromos .sw::after{content:'Apagada'}#listaPromos .sw[aria-checked=true]::after{content:'Encendida'}
+.plato.off .nom{color:var(--soft)}
+.zona{display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px}.zona>*{flex:1 1 360px;min-width:0}
+@media(max-width:480px){.precio input{width:78px}.sw{width:104px}.fila,.var{gap:8px}.plato{padding:12px 14px}}
 </style>
 </head>
 <body>
 <section id="entrada" class="entrada">
   <img src="logo-rolys.svg" alt="Birria Roly's">
-  <h2 id="entTitulo">Administración</h2>
+  <h1 id="entTitulo">Administración</h1>
   <p class="ayuda" id="entAyuda">Escribe tu PIN</p>
   <form id="fPin">
     <input class="campo" id="fbUrl" type="url" placeholder="URL de Firebase" aria-label="URL de Firebase" hidden>
     <input class="campo" id="quien" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="name">
     <input class="campo" id="pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN" autocomplete="off">
-    <button class="btn" style="width:100%">Entrar</button>
+    <button class="btn">Entrar</button><a class="lnk" href="caja.html" style="padding-top:12px">Volver a caja</a>
   </form>
 </section>
 
-<div id="app" hidden>
-<header>
-  <div class="barra"><img src="logo-rolys.svg" alt="Birria Roly's"><h1>Admin</h1><a href="https://claude.ai/artifact/F8YadLVhfALv6mrN8FjeAh" target="_blank" rel="noopener">Ventas</a><a href="costos.html">Costos</a><a href="caja.html">Caja</a></div>
-  <nav role="tablist">
-    <button role="tab" data-tab="menu" aria-selected="true">Menú y precios</button>
-    <button role="tab" data-tab="promos" aria-selected="false">Promociones</button>
-    <button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
-    <button role="tab" data-tab="movs" aria-selected="false">Movimientos</button>
-  </nav>
-</header>
+<div id="app" class="marco" hidden>
+<nav id="lado" aria-label="Secciones"></nav>
 <main>
+  <div class="enc"><h1 id="titulo">Menú</h1><p id="ayudaTop"></p></div>
+  <div class="chips" id="cPills" hidden><a class="chip" href="#ajustes" data-p="ajustes" style="text-decoration:none;color:inherit;display:flex;align-items:center">Ajustes</a><a class="chip" href="#movs" data-p="movs" data-tab="movs" style="text-decoration:none;color:inherit;display:flex;align-items:center">Movimientos</a></div>
   <section id="t-menu">
-    <div class="seg"><button data-canal="local" aria-pressed="true">Local</button><button data-canal="uber" aria-pressed="false">Uber Eats</button></div>
-    <p class="ayuda" id="ayudaMenu"></p>
+    <div class="chips" style="margin-bottom:14px"><button class="chip" data-canal="local" aria-pressed="true">Local</button><button class="chip" data-canal="uber" aria-pressed="false">Uber Eats</button></div>
+    <p id="ayudaMenu" style="margin-bottom:14px;max-width:70ch"></p>
     <div id="lista"></div>
     <div class="caja pad">
       <h2>Agregar platillo</h2>
@@ -110,8 +64,8 @@ label.l{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
     </div>
   </section>
   <section id="t-promos" hidden>
-    <div id="listaPromos"></div>
-    <div class="caja pad">
+    <div class="zona"><div id="listaPromos"></div>
+    <div class="caja pad" style="border-color:var(--ink)">
       <h2>Nueva promoción</h2>
       <p class="ayuda">Se aplica sola en mesero y caja. Si dos promos tocan el mismo platillo, cuenta la que más descuenta.</p>
       <form id="fPromo">
@@ -120,19 +74,19 @@ label.l{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
           <div><label class="l" for="pTipo">Tipo</label><select class="campo" id="pTipo"><option value="2x1">2x1</option><option value="3x2">3x2</option><option value="pct">% de descuento</option><option value="monto">$ menos por pieza</option><option value="precio">Precio especial</option></select></div>
           <div id="pValW" hidden><label class="l" for="pVal" id="pValL">Valor</label><input class="campo" id="pVal" inputmode="decimal"></div>
         </div>
-        <label class="l">Dónde aplica</label>
+        <span class="l">Dónde aplica</span>
         <div class="chips" id="pCanal"><button type="button" class="chip" data-v="local" aria-pressed="true">Local</button><button type="button" class="chip" data-v="uber" aria-pressed="false">Uber Eats</button></div>
-        <label class="l">Platillos</label><div class="chips" id="pIds"></div>
-        <label class="l">Días (sin elegir, todos)</label><div class="chips" id="pDias"></div>
+        <span class="l">Platillos</span><div class="chips" id="pIds"></div>
+        <span class="l">Días. Sin elegir, son todos</span><div class="chips" id="pDias"></div>
         <div class="dos">
           <div><label class="l" for="pD1">Desde el día</label><input class="campo" type="date" id="pD1"></div>
           <div><label class="l" for="pD2">Hasta el día</label><input class="campo" type="date" id="pD2"></div>
           <div><label class="l" for="pH1">Desde la hora</label><input class="campo" type="time" id="pH1"></div>
           <div><label class="l" for="pH2">Hasta la hora</label><input class="campo" type="time" id="pH2"></div>
         </div>
-        <button class="btn" style="margin-top:16px">Crear promoción</button>
+        <button class="btn g" style="margin-top:18px">Crear promoción</button>
       </form>
-    </div>
+    </div></div>
   </section>
   <section id="t-ajustes" hidden>
     <div class="caja pad"><h2>Meseros</h2><p class="ayuda">Un nombre por renglón. Así cada venta queda con quien la tomó.</p>
@@ -147,7 +101,7 @@ label.l{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
 <div class="guardar" id="barraGuardar" hidden><button class="btn sec" id="descartar">Descartar</button><button class="btn" id="guardarPrecios"></button></div>
 </div>
 <div id="toast" role="status" hidden></div>
-<script src="menu.js"></script>
+<script src="menu.js?v=2"></script><script src="marco.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -179,9 +133,14 @@ $('fPin').addEventListener('submit',async e=>{
     }else if(d.config.pin!==h){$('pin').value='';toast('PIN incorrecto',true);return;}
     fb=url;quien=n;localStorage.setItem('rolys_admin_quien',n);
     if(!RM.enFirebase) await RM.guardar(fb,'/menu',RM.menu);
-    $('entrada').hidden=true;$('app').hidden=false;pintar();
+    abrir(h);
   }catch(err){toast('No se pudo entrar: '+err.message,true);}
 });
+function abrir(h){sessionStorage.setItem('rolys_admin_ok',h);$('entrada').hidden=true;$('app').hidden=false;pintar();ver();}
+// Al pasar de Menú a Costos y volver no se pide el PIN otra vez. Al entrar a Caja se vuelve a pedir
+(async()=>{const h=sessionStorage.getItem('rolys_admin_ok');if(!h||!fb||!quien)return;
+  try{const d=await RM.leer(fb);if(d.config&&d.config.pin===h)abrir(h);}catch(e){}})();
+window.addEventListener('beforeunload',e=>{if(Object.keys(cambios).length)e.preventDefault();});
 // ── Guardar: siempre sobre lo ultimo que haya en Firebase ──
 async function cambiar(ruta,fn,movs,ok){
   if(ocupado)return false; ocupado=true;
@@ -208,7 +167,7 @@ const neto=pub=>RM.r2(pub*(1-RM.config.comision/100));
 function pintarMenu(){
   document.querySelectorAll('[data-canal]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.canal===canal));
   const uber=canal==='uber';
-  $('ayudaMenu').textContent=uber?'Pon el precio que ve el cliente en Uber. El sistema calcula lo que les queda con '+RM.config.comision+'% de comisión. Esto no cambia tu tienda en Uber, ahí se modifica aparte.':'El interruptor sube o baja el platillo al momento en el celular del mesero.';
+  $('ayudaMenu').textContent=uber?'Pon el precio que ve el cliente en Uber. El sistema calcula lo que les queda con '+RM.config.comision+'% de comisión. Esto no cambia tu tienda en Uber, ahí se modifica aparte.':'Toca Disponible para marcar un platillo como agotado. El mesero lo ve en unos segundos.';
   $('nPreL').textContent=uber?'Precio al cliente':'Precio';
   $('nCat').innerHTML=RM.menu[canal].map(c=>`<option>${esc(c.cat)}</option>`).join('');
   const campo=(id,vi,x)=>{
@@ -225,7 +184,7 @@ function pintarMenu(){
     </div>`).join('')}</div>`).join('');
   pintarBarra();
 }
-function pintarBarra(){const n=Object.keys(cambios).length;$('barraGuardar').hidden=!n;$('guardarPrecios').textContent='Guardar '+n+(n===1?' precio':' precios');}
+function pintarBarra(){const n=Object.keys(cambios).length;$('barraGuardar').hidden=!n||$('t-menu').hidden;$('guardarPrecios').textContent='Guardar '+n+(n===1?' precio':' precios');}
 $('lista').addEventListener('input',e=>{
   const k=e.target.dataset.k; if(!k)return;
   const [cn,id,vi]=k.split('|'), i=buscar(cn,id), x=vi===''?i:i.v[vi], n=num(e.target.value);
@@ -295,7 +254,7 @@ function pintarPromos(){
     const cu=[(p.dias||[]).map(d=>RM.DIAS[d]).join(', '),p.hdesde||p.hhasta?(p.hdesde||'apertura')+' a '+(p.hhasta||'cierre'):'',p.desde?'desde '+p.desde:'',p.hasta?'hasta '+p.hasta:''].filter(Boolean).join(', ');
     const ahora=['local','uber'].some(c=>RM.vigente(p,c));
     return `<div class="plato"><div class="fila"><span class="nom">${esc(p.nombre)}: ${esc(RM.textoPromo(p))}</span><button class="sw" role="switch" aria-checked="${!!p.activa}" data-pr="${p.id}" aria-label="${esc(p.nombre)} activa"></button></div>
-    <p class="ayuda" style="margin:4px 0 0">${ahora?'<b style="color:var(--ok)">Aplicando ahora.</b> ':p.activa?'Activa, fuera de horario. ':'Apagada. '}${p.canal==='ambos'?'Local y Uber':NC[p.canal]}. ${p.todo?'Todo el menú':esc((p.ids||[]).map(nom).join(', '))}${cu?'. '+esc(cu):''}</p><button class="lnk" data-prdel="${p.id}">Borrar</button></div>`;}).join('')}</div>`:'';
+    <p class="ayuda" style="margin:4px 0 0">${ahora?'<b class="tag ver">Aplicando ahora</b> ':p.activa?'<b class="tag ama">Fuera de horario</b> ':'<b class="tag gris">Apagada</b> '}${p.canal==='ambos'?'Local y Uber':NC[p.canal]}. ${p.todo?'Todo el menú':esc((p.ids||[]).map(nom).join(', '))}${cu?'. '+esc(cu):''}</p><button class="lnk" data-prdel="${p.id}">Borrar</button></div>`;}).join('')}</div>`:'<div class="caja pad"><h2>Sin promociones</h2><p class="ayuda">Crea la primera y se aplica sola en mesero y caja.</p></div>';
 }
 $('listaPromos').addEventListener('click',async e=>{
   const s=e.target.closest('[data-pr]'),d=e.target.closest('[data-prdel]');const id=s?s.dataset.pr:d&&d.dataset.prdel;if(!id)return;const p=RM.promos[id];
@@ -323,10 +282,16 @@ async function pintarMovs(){
     $('listaMovs').innerHTML=L.length?L.map(m=>`<div class="mov"><b>${esc(m.accion)}</b> ${esc(m.producto||'')}${m.antes||m.ahora?`: ${esc(m.antes||'')}${m.antes&&m.ahora?' a ':''}${esc(m.ahora||'')}`:''}<small>${new Date(m.ts).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})}, ${esc(m.quien)}${m.canal?', '+esc(m.canal):''}</small></div>`).join(''):'<p class="pad ayuda" style="margin:0">Aquí aparece cada cambio de precio, platillo o promoción.</p>';
   }catch(e){$('listaMovs').innerHTML='<p class="pad">No se pudieron cargar los movimientos.</p>';}
 }
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('[data-tab]').forEach(x=>{x.setAttribute('aria-selected',x===b);$('t-'+x.dataset.tab).hidden=x!==b;});
-  if(b.dataset.tab==='movs')pintarMovs();
-});
+const TIT={menu:['Menú',''],promos:['Promociones','Se aplican solas en mesero y caja.'],ajustes:['Ajustes',''],movs:['Movimientos','Quién cambió qué, y cuándo.']};
+function ver(){
+  const t=TIT[location.hash.slice(1)]?location.hash.slice(1):'menu';
+  for(const k in TIT)$('t-'+k).hidden=k!==t;
+  $('titulo').textContent=TIT[t][0];$('ayudaTop').textContent=TIT[t][1];
+  const aj=t==='ajustes'||t==='movs';$('cPills').hidden=!aj;document.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('on',x.dataset.p===t));
+  document.querySelectorAll('.chip[data-p]').forEach(x=>x.style.color=x.dataset.p===t?'#fff':'inherit');
+  marco(aj?'ajustes':t);pintarBarra();if(t==='movs')pintarMovs();scrollTo(0,0);
+}
+window.addEventListener('hashchange',()=>{if(!$('app').hidden)ver();});
 function pintar(){pintarMenu();pintarPromos();$('aMes').value=(RM.config.meseros||[]).join('\n');$('aCom').value=RM.config.comision;}
 </script>
 </body>

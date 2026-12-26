@@ -2,406 +2,167 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#cc1a1a">
-<title>Roly's — Caja</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="robots" content="noindex">
+<title>Caja Roly's</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=1">
 <style>
-:root{
-  --red:#cc1a1a;--red-dark:#a81212;--red-faint:#fff5f5;
-  --white:#fff;--off:#f8f8f8;--g1:#f2f2f2;--g2:#e8e8e8;
-  --g3:#d0d0d0;--g4:#999;--g5:#555;--text:#1c1c1c;
-  --green:#1d8a4a;--green-bg:#edf7f2;
-  --blue:#1a6fcc;--blue-faint:#f0f5ff;
-  --amber:#c97a00;--amber-bg:#fff8e8;
-  --radius:10px;
+#app{display:none}
+#app>main{display:flex;flex-direction:column}
+.con{font-size:15px;font-weight:700}.con.err{background:var(--redt);color:#fff;padding:3px 10px;border-radius:4px}
+.zona{display:flex;align-items:flex-start;gap:20px}
+.lista{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.det{flex:1.35 1 400px;min-width:0;position:sticky;top:20px;background:#fff;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+.cmd-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:8px;padding:14px 16px}
+.cmd-card.nueva{border-color:var(--red)}
+.cmd-card[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 6px 0 0 var(--ink)}
+.cmd-card .a{flex:1;min-width:0}.cmd-card .tit{display:block;font-size:26px;overflow-wrap:anywhere}
+.cmd-card small{color:var(--soft);font-size:15px}
+.cmd-card .b{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.cmd-card .b b{font-size:20px}
+.det>header{background:var(--ink);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:12px}
+.det>header h2{flex:1;font-size:30px;overflow-wrap:anywhere}
+.det>header button{min-height:44px;padding:6px 14px;border:2px solid #fff;border-radius:6px;background:none;color:#fff;font-weight:700;font-size:16px}
+.det .cuerpo{padding:8px 20px 20px}
+.per{font-weight:700;font-size:16px;color:var(--soft);padding:12px 0 0}
+.lin{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:18px;font-weight:600}
+.lin .q{min-width:22px;font-weight:700}.lin .n{flex:1;min-width:0}.lin small{display:block;color:var(--redt);font-size:16px;font-weight:700}
+.nota{background:var(--ama);border-radius:6px;padding:10px 14px;margin-top:14px;font-weight:600}
+.tot{display:flex;justify-content:space-between;align-items:flex-end;padding:14px 0}
+.tot .num{font-size:48px}
+.acc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.acc .btn{padding:8px 4px;font-size:16px}
+.edo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.edo .chip{padding:6px 4px}
+.vacio{border:2px dashed #a8a8a8;border-radius:8px;padding:44px 20px;text-align:center;color:var(--soft)}
+@media(max-width:899px){
+ .det{display:none}
+ .det.abierto{display:block;position:fixed;inset:0;z-index:40;border:0;border-radius:0;overflow-y:auto}
+ .det>header{flex-wrap:wrap;gap:4px 12px;position:sticky;top:0}.det>header span{order:3;width:100%}#filtros{flex-wrap:nowrap;overflow-x:auto}#filtros .chip{flex:none;padding:6px 12px}.enc .btn{flex:1;padding:8px 6px;font-size:16px}
 }
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html{height:100%;height:-webkit-fill-available;-webkit-text-size-adjust:100%;}
-body{font-family:'DM Sans',sans-serif;background:var(--g1);color:var(--text);margin:0;padding:0;min-height:100vh;min-height:-webkit-fill-available;}
-
-/* SETUP */
-#setup{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px;gap:14px;text-align:center;position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;}
-.setup-logo{height:90px;width:auto;object-fit:contain;mix-blend-mode:multiply;}
-.setup-title{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--red);}
-.setup-sub{font-size:13px;color:var(--g4);margin-bottom:4px;}
-.setup-card{background:var(--white);border-radius:16px;padding:20px;width:100%;max-width:340px;box-shadow:0 2px 12px rgba(0,0,0,0.08);text-align:left;}
-.setup-card label{font-size:11px;font-weight:700;color:var(--g4);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:5px;}
-.setup-input{width:100%;background:var(--g1);border:1.5px solid var(--g2);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:9px 11px;outline:none;margin-bottom:8px;}
-.setup-input:focus{border-color:var(--red);}
-.fb-hint{font-size:11px;color:var(--g4);margin-bottom:12px;line-height:1.4;}
-.btn-entrar{width:100%;background:var(--red);border:none;color:#fff;padding:12px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;}
-
-/* APP */
-#app{display:none;flex-direction:column;background:var(--g1);height:100vh;height:-webkit-fill-available;}
-
-header{background:var(--white);border-bottom:3px solid var(--red);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,0.08);gap:8px;position:relative;z-index:10;}
-.hdr-logo{height:42px;width:auto;object-fit:contain;flex-shrink:0;mix-blend-mode:multiply;}
-.hdr-center{flex:1;}
-@media(max-width:600px){header{flex-wrap:wrap;}.hdr-center{min-width:200px;}.hdr-right{width:100%;justify-content:space-between;}}
-.hdr-title{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--red);line-height:1;letter-spacing:0.5px;}
-.hdr-sub{font-size:11px;color:var(--g4);}
-.hdr-right{display:flex;align-items:center;gap:6px;}
-.conn-pill{font-size:11px;font-weight:600;padding:4px 9px;border-radius:20px;background:var(--g2);color:var(--g4);white-space:nowrap;}
-.conn-pill.ok{background:var(--green-bg);color:var(--green);}
-.conn-pill.err{background:#fdeaea;color:var(--red);}
-.btn-print-hdr{background:var(--red);color:#fff;border:none;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap;}
-
-/* STATS */
-.stats-bar{background:var(--white);border-bottom:1px solid var(--g2);padding:8px 12px;display:flex;gap:12px;align-items:center;flex-shrink:0;}
-.stat{text-align:center;flex:1;}
-.stat-val{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--red);line-height:1;}
-.stat-lbl{font-size:9px;color:var(--g4);text-transform:uppercase;letter-spacing:0.5px;}
-.btn-corte{background:var(--amber-bg);border:1.5px solid var(--amber);color:var(--amber);padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
-.btn-corte:active{background:var(--amber);}
-.btn-ue{background:#e8f0ff;border:1.5px solid var(--blue);color:var(--blue);padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
-.btn-ue:active{background:var(--blue);color:#fff;}
-
-/* FILTERS */
-.filter-bar{background:var(--white);border-bottom:1px solid var(--g2);padding:6px 10px;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;flex-shrink:0;}
-.filter-bar::-webkit-scrollbar{display:none;}
-.ftab{flex-shrink:0;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--g3);background:var(--white);color:var(--g5);}
-.ftab.active{background:var(--red);color:#fff;border-color:var(--red);}
-
-/* LIST */
-.list-container{flex:1;overflow:hidden;min-height:0;display:flex;flex-direction:column;}
-.list-wrap{flex:1;overflow-y:scroll;-webkit-overflow-scrolling:touch;padding:10px;-webkit-overflow-scrolling:touch;}
-
-
-.cmd-card{background:var(--white);border-radius:var(--radius);border-left:4px solid var(--amber);box-shadow:0 1px 4px rgba(0,0,0,0.09);overflow:hidden;}
-.cmd-card.lista{border-left-color:var(--green);}
-.cmd-card.entregado{border-left-color:var(--g3);opacity:0.55;}
-.cmd-hdr{padding:10px 12px 6px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
-.cmd-mesa{font-family:'Bebas Neue',sans-serif;font-size:22px;line-height:1;}
-.cmd-total{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--red);white-space:nowrap;}
-
-.cmd-hdr{padding:10px 12px 7px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.cmd-mesa{font-family:'Bebas Neue',sans-serif;font-size:22px;line-height:1;}
-.cmd-meta{font-size:11px;color:var(--g4);}
-.cmd-total{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--red);}
-
-/* Items por persona en caja */
-.cmd-personas{padding:0 12px 8px;}
-.cmd-persona-block{margin-bottom:8px;}
-.cmd-persona-name{font-size:11px;font-weight:700;color:var(--blue);margin-bottom:4px;display:flex;align-items:center;gap:5px;}
-.cmd-item-line{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--g5);line-height:1.5;padding-left:8px;}
-.cmd-item-price{color:var(--red);font-weight:600;white-space:nowrap;margin-left:4px;}
-.cmd-item-comment{font-size:11px;color:var(--amber);padding-left:8px;font-style:italic;}
-.cmd-nota{margin:0 12px 8px;padding:7px 9px;background:var(--amber-bg);border-radius:7px;font-size:12px;color:#7a5c1a;}
-
-/* EDITAR items en caja */
-.cmd-edit-section{padding:8px 12px;border-top:1px dashed var(--g2);background:var(--red-faint);display:none;}
-.cmd-edit-section.show{display:block;}
-.edit-title{font-size:11px;font-weight:700;color:var(--red);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.5px;}
-.edit-line{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
-.edit-qty-ctrl{display:flex;align-items:center;background:var(--white);border:1.5px solid var(--g3);border-radius:7px;overflow:hidden;}
-.eqbtn{width:26px;height:26px;background:transparent;border:none;font-size:16px;cursor:pointer;color:var(--red);display:flex;align-items:center;justify-content:center;}
-.eqbtn:active{background:var(--g2);}
-.eqnum{font-family:'Bebas Neue',sans-serif;font-size:17px;min-width:20px;text-align:center;border-left:1px solid var(--g3);border-right:1px solid var(--g3);height:26px;display:flex;align-items:center;justify-content:center;}
-.edit-name{flex:1;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.edit-price{font-size:12px;color:var(--red);font-weight:700;white-space:nowrap;}
-
-/* MODAL MENU para agregar en caja */
-.add-menu-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:400;align-items:flex-end;}
-.add-menu-ov.show{display:flex;}
-.add-menu-modal{background:var(--white);border-top:3px solid var(--red);border-radius:18px 18px 0 0;width:100%;max-height:80dvh;display:flex;flex-direction:column;animation:up 0.22s ease;}
-@keyframes up{from{transform:translateY(100%);}to{transform:translateY(0);}}
-.amhdr{padding:12px 14px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--g2);}
-.amhdr-title{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);}
-.amhdr-sub{font-size:11px;color:var(--g4);}
-.btn-ax{background:var(--g1);border:1px solid var(--g2);color:var(--g5);border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
-.am-tabs{display:flex;overflow-x:auto;gap:4px;padding:6px 10px;scrollbar-width:none;border-bottom:1px solid var(--g2);}
-.am-tabs::-webkit-scrollbar{display:none;}
-.amtab{flex-shrink:0;padding:5px 11px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid var(--g3);background:var(--white);color:var(--g5);white-space:nowrap;}
-.amtab.active{background:var(--red);color:#fff;border-color:var(--red);}
-.am-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:10px;overflow-y:auto;flex:1;}
-.am-card{background:var(--white);border:1.5px solid var(--g2);border-radius:8px;padding:9px 8px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,0.07);}
-.am-card:active{border-color:var(--red);background:var(--red-faint);}
-.am-card-name{font-size:12px;font-weight:700;line-height:1.2;}
-.am-card-sub{font-size:10px;color:var(--g4);}
-.am-card-price{font-size:12px;font-weight:700;color:var(--red);margin-top:3px;}
-.am-vchips{display:flex;flex-wrap:wrap;gap:2px;margin-top:3px;}
-.am-vchip{font-size:10px;font-weight:600;border:1px solid var(--g3);border-radius:4px;padding:1px 5px;cursor:pointer;background:var(--g1);color:var(--g5);}
-.am-vchip.on{background:var(--red);color:#fff;border-color:var(--red);}
-.am-efwrap{margin-top:3px;}
-.am-ef{width:100%;background:var(--g1);border:1px solid var(--g3);border-radius:5px;font-size:11px;padding:3px 6px;outline:none;}
-
-/* ACTIONS */
-.cmd-actions{border-top:1px solid var(--g2);padding:8px 10px;display:flex;flex-wrap:wrap;gap:5px;background:var(--off);}
-.cmd-actions .btn-estado{flex:1;min-width:70px;}
-.cmd-actions-row2{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:5px;padding:0 10px 8px;background:var(--off);}
-.btn-estado{width:100%;padding:8px 4px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:none;text-align:center;}
-.btn-pendiente{background:var(--amber-bg);color:var(--amber);border:1.5px solid var(--amber) !important;}
-.btn-lista{background:var(--green-bg);color:var(--green);border:1.5px solid var(--green) !important;}
-.btn-entregado{background:var(--g2);color:var(--g5);border:1.5px solid var(--g3) !important;}
-.btn-imprimir{background:var(--red);color:#fff;border:none;padding:8px 4px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;width:100%;}
-.btn-editar{background:var(--blue-faint);border:1.5px solid var(--blue);color:var(--blue);padding:8px 4px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;width:100%;}
-.btn-agregar{background:var(--green-bg);border:1.5px solid var(--green);color:var(--green);padding:8px 4px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;width:100%;}
-.btn-eliminar{background:transparent;border:1.5px solid var(--g3);color:var(--g4);padding:8px 4px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;width:100%;}
-
-/* EMPTY */
-.empty-list{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--g4);gap:8px;padding:40px;}
-.empty-icon{font-size:48px;}
-.empty-title{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;}
-.empty-sub{font-size:13px;}
-
-/* ALERTA */
-.alerta-ov{display:none;position:fixed;inset:0;background:rgba(29,138,74,0.92);z-index:500;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;}
-.alerta-ov.show{display:flex;animation:blink 0.3s;}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:0.5}}
-.alerta-icon{font-size:60px;}
-.alerta-title{font-family:'Bebas Neue',sans-serif;font-size:28px;color:#fff;letter-spacing:1px;}
-.alerta-sub{font-size:15px;color:rgba(255,255,255,0.85);}
-.btn-ok-alerta{background:#fff;color:var(--green);border:none;padding:12px 28px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;margin-top:8px;}
-
-/* CORTE MODAL */
-.corte-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:600;align-items:flex-end;justify-content:center;}
-.corte-ov.show{display:flex;}
-.corte-box{background:var(--white);border-radius:16px 16px 0 0;padding:20px 20px 32px;width:100%;max-width:480px;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 -4px 28px rgba(0,0,0,0.18);}
-.corte-title{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--red);text-align:center;letter-spacing:1px;margin-bottom:4px;}
-.corte-fecha{font-size:12px;color:var(--g4);text-align:center;margin-bottom:16px;}
-.corte-stat{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--g2);}
-.corte-stat:last-of-type{border-bottom:none;}
-.corte-stat-lbl{font-size:14px;color:var(--g5);}
-.corte-stat-val{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--text);}
-.corte-stat-val.big{color:var(--green);font-size:28px;}
-.corte-actions{display:flex;gap:8px;margin-top:16px;}
-.btn-corte-cancel{flex:1;background:var(--g1);border:1.5px solid var(--g3);color:var(--g5);padding:11px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;}
-.btn-corte-cerrar{flex:2;background:var(--red);border:none;color:#fff;padding:11px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;}
-.btn-corte-cerrar:active{background:var(--red-dark);}
-
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;padding:9px 18px;border-radius:18px;font-size:13px;font-weight:600;opacity:0;transition:all 0.22s;z-index:999;white-space:nowrap;pointer-events:none;}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
-.toast.err{background:var(--red);}
-
-.cobro-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:400;align-items:flex-end;justify-content:center;}
-.cobro-ov.show{display:flex;}
-.cobro-box{background:var(--white);border-top:3px solid var(--green);border-radius:18px 18px 0 0;width:100%;max-width:420px;padding:18px 16px 28px;animation:up 0.22s ease;max-height:92dvh;overflow-y:auto;}
-.cobro-title{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--green);margin-bottom:4px;}
-.cobro-total{font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--red);line-height:1;margin-bottom:14px;}
-.cobro-label{font-size:11px;font-weight:700;color:var(--g4);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px;}
-.cobro-input{width:100%;border:1.5px solid var(--g2);border-radius:8px;padding:9px 11px;font-size:15px;font-weight:600;outline:none;font-family:inherit;margin-bottom:10px;}
-.cobro-input:focus{border-color:var(--green);}
-.cobro-metodos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
-.cobro-metodo{padding:12px;border:2px solid var(--g2);border-radius:10px;text-align:center;cursor:pointer;font-size:13px;font-weight:700;color:var(--g5);background:var(--g1);}
-.cobro-metodo.sel{border-color:var(--green);background:var(--green-bg);color:var(--green);}
-.cobro-cambio{background:var(--amber-bg);border:1.5px solid var(--amber);border-radius:8px;padding:10px 12px;font-size:14px;font-weight:600;color:#7a5c00;text-align:center;margin-bottom:12px;display:none;}
-.btn-cobrar{width:100%;background:var(--green);border:none;color:#fff;padding:13px;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;margin-top:4px;}
-.btn-cobrar:active{background:#15703b;}
+@media(min-width:900px){.det .volver{display:none}}
+.am-grid{display:flex;flex-direction:column;gap:8px}
+.am-card{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;text-align:left;background:#fff;border:2px solid var(--ink);border-radius:6px;padding:8px 14px;font-weight:700}
+.am-card span:first-child{flex:1}.am-card.on{background:var(--ink);color:#fff}
+.am-card:disabled{border-color:var(--line);color:var(--soft)}
+.am-v{border:2px solid var(--line);border-radius:6px;padding:10px 12px}
+.am-v>b{display:block;margin-bottom:8px}.am-v>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.am-v button{min-height:54px;border:2px solid var(--ink);border-radius:6px;background:#fff;font-weight:700;font-size:16px;line-height:1.2}
+.am-v button:disabled{border-color:var(--line);color:var(--soft)}
+.cobro-total{font-size:52px;margin:2px 0 6px}
+.dosb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cuatro{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.cuatro .chip{padding:6px 2px}
+.cambio{background:var(--ama);border-radius:6px;padding:10px 14px;margin-top:10px;font-weight:700;font-size:20px;text-align:center}
+.alerta{position:fixed;inset:0;background:var(--red);color:#fff;z-index:500;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+.alerta.show{display:flex}.alerta .t{font-size:30px}.alerta .m{font-size:64px;overflow-wrap:anywhere}.alerta p{font-size:20px;font-weight:600}
+.alerta .btn{background:#fff;color:var(--ink);border-color:#fff;min-width:220px;min-height:60px;font-size:20px;margin-top:14px}
 </style>
 </head>
 <body>
-
-<div id="setup">
-  <img class="setup-logo" src="logo-rolys.svg" alt="Birria Roly's">
-  <div class="setup-title">Caja — Birria Roly's</div>
-  <p class="setup-sub">Pantalla de caja e impresión</p>
-  <div class="setup-card">
-    <label>URL de Firebase</label>
-    <input class="setup-input" id="fbUrl" type="text" placeholder="https://tu-proyecto.firebaseio.com">
-    <p class="fb-hint">La misma URL configurada en la app de mesero</p>
-    <div id="setupErr" style="display:none;background:#fdeaea;color:#cc1a1a;padding:8px 10px;border-radius:7px;font-size:13px;font-weight:600;margin-bottom:8px;"></div>
-    <button class="btn-entrar" id="btnEntrar">Conectar →</button>
+<section id="setup" class="entrada">
+  <img src="logo-rolys.svg" alt="Birria Roly's">
+  <h1>Caja</h1>
+  <p class="ayuda">Pega la dirección de la base de datos. Solo se pide una vez en cada equipo.</p>
+  <div class="abajo">
+    <input class="campo" id="fbUrl" type="url" placeholder="https://" aria-label="Dirección de Firebase">
+    <p id="setupErr" style="display:none;background:var(--ama);color:var(--ink);padding:10px 14px;border-radius:6px;font-weight:700;margin-bottom:12px"></p>
+    <button class="btn" id="btnEntrar">Conectar</button>
   </div>
+</section>
+
+<div id="app" class="marco">
+<nav id="lado" aria-label="Secciones"></nav>
+<main>
+  <div class="enc">
+    <h1>Caja</h1>
+    <p>Hoy van <b id="stTotal">$0</b> en <b id="stN">0 comandas</b>. <span id="hdrSub"></span> <span class="con" id="connPill" role="status">Conectando</span></p>
+    <button class="btn sec" onclick="openUEModal()">Registrar Uber</button>
+    <button class="btn sec" onclick="openImpresora()">Impresora</button>
+    <button class="btn ink" onclick="openCorte()">Hacer corte</button>
+  </div>
+  <div class="chips" style="margin-bottom:14px" id="filtros">
+    <button class="chip on" onclick="setFilter('todas',this)">Todas</button>
+    <button class="chip" onclick="setFilter('pendiente',this)">Nuevas <span id="stPend"></span></button>
+    <button class="chip" onclick="setFilter('lista',this)">Listas <span id="stList"></span></button>
+    <button class="chip" onclick="setFilter('entregado',this)">Entregadas</button>
+  </div>
+  <div class="zona"><div class="lista" id="listWrap"></div><section class="det" id="detalle" aria-label="Detalle de la comanda" hidden></section></div>
+</main>
 </div>
 
-<div id="app">
-  <header>
-    <img class="hdr-logo" src="logo-rolys.svg" alt="Roly's">
-    <div class="hdr-center">
-      <div class="hdr-title">Caja — Roly's</div>
-      <div class="hdr-sub" id="hdrSub" onclick="resetConfig()" style="cursor:pointer;" title="Tocar para cambiar URL de Firebase">Esperando comandas...</div>
-    </div>
-    <div class="hdr-right">
-      <div class="conn-pill" id="connPill">● Conectando</div>
-      <button class="btn-print-hdr" style="background:var(--green);border:none;" onclick="openUEModal()">
-        📷 UE
-      </button>
-      <button class="btn-print-hdr" style="background:#1c1c1c;" onclick="location.href='admin.html'">Admin</button>
-      <button class="btn-print-hdr" onclick="connectPrinter()">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-        Impresora
-      </button>
-    </div>
-  </header>
+<div class="ov" id="addMenuOv" onclick="closeAddMenu(event)"><div class="hoja">
+  <header><h2 id="amSub">Agregar</h2><button class="cerrar" onclick="closeAddMenu()">Listo</button></header>
+  <div class="cuerpo"><div class="chips" id="amTabs" style="margin-bottom:12px"></div><div class="am-grid" id="amGrid"></div></div>
+</div></div>
 
-  <div class="stats-bar">
-    <div class="stat"><div class="stat-val" id="stPend">0</div><div class="stat-lbl">Pendientes</div></div>
-    <div class="stat"><div class="stat-val" id="stList">0</div><div class="stat-lbl">Listas</div></div>
-    <div class="stat"><div class="stat-val" id="stTotal" style="color:var(--green)">$0</div><div class="stat-lbl">Vendido hoy</div></div>
-    <button class="btn-corte" onclick="openCorte()">📊 Corte</button>
-    <button class="btn-ue" onclick="openUEModal()">🛵 + UE</button>
-  </div>
-
-  <div class="filter-bar">
-    <button class="ftab active" onclick="setFilter('todas',this)">Todas</button>
-    <button class="ftab" onclick="setFilter('pendiente',this)">Pendientes</button>
-    <button class="ftab" onclick="setFilter('lista',this)">Listas</button>
-    <button class="ftab" onclick="setFilter('entregado',this)">Entregadas</button>
-  </div>
-
-  <div class="list-container">
-    <div class="list-wrap" id="listWrap">
-      <div class="empty-list">
-        <div class="empty-icon">🧾</div>
-        <div class="empty-title">Sin comandas</div>
-        <div class="empty-sub">Las comandas aparecerán aquí</div>
-      </div>
-    </div>
-  </div>
+<div class="alerta" id="alertaOv" role="alert">
+  <div class="tit t">Comanda nueva</div><div class="tit m" id="alertaMesa"></div><p id="alertaSub"></p>
+  <button class="btn" onclick="closeAlerta(true)">Ver comanda</button>
 </div>
 
-<!-- ADD MENU MODAL -->
-<div class="add-menu-ov" id="addMenuOv" onclick="closeAddMenu(event)">
-  <div class="add-menu-modal">
-    <div class="amhdr">
-      <div><div class="amhdr-title">Agregar productos</div><div class="amhdr-sub" id="amSub">Mesa —</div></div>
-      <button class="btn-ax" onclick="closeAddMenu()">✕</button>
-    </div>
-    <div class="am-tabs" id="amTabs"></div>
-    <div class="am-grid" id="amGrid"></div>
+<div class="ov" id="corteOv" onclick="closeCorteOv(event)"><div class="hoja">
+  <header><h2>Corte del día</h2><button class="cerrar" onclick="closeCorteOv()">Cerrar</button></header>
+  <div class="cuerpo">
+    <p class="ayuda" id="corteFecha"></p>
+    <p style="font-weight:600;margin-top:8px">Total vendido</p><div class="num cobro-total" id="corteTotal">$0</div>
+    <div class="par"><span>Total cobrado</span><b id="corteTotalCobrado"></b></div>
+    <div class="par"><span>Comandas entregadas</span><b id="corteN"></b></div>
+    <div class="par"><span>Sin entregar</span><b id="corteP"></b></div>
+    <div class="par"><span>Mesas y para llevar</span><b id="corteMesa"></b></div>
+    <div class="par"><span>Uber Eats</span><b id="corteUE"></b></div>
+    <div class="par"><span>Efectivo</span><b id="corteEfectivo"></b></div>
+    <div class="par"><span>Tarjeta</span><b id="corteTarjeta"></b></div>
+    <div class="par"><span>Propinas</span><b id="cortePropinas"></b></div>
+    <div id="corteProductos" style="display:none;margin-top:18px"><h3 style="font-size:20px">Productos vendidos</h3><div id="corteProductosList"></div></div>
+    <button class="btn sec g" style="margin-top:18px" onclick="imprimirCorte()">Imprimir corte</button>
+    <button class="btn g" style="margin-top:10px" id="btn-cerrar-dia" onclick="ejecutarCorte()">Guardar en Sheets y cerrar día</button>
   </div>
-</div>
+</div></div>
 
-<!-- ALERTA -->
-<div class="alerta-ov" id="alertaOv">
-  <div class="alerta-icon">🔔</div>
-  <div class="alerta-title">¡Nueva comanda!</div>
-  <div class="alerta-sub" id="alertaSub"></div>
-  <button class="btn-ok-alerta" onclick="closeAlerta()">Ver →</button>
-</div>
-
-<!-- CORTE MODAL -->
-<div class="corte-ov" id="corteOv" onclick="closeCorteOv(event)">
-  <div class="corte-box" style="max-width:360px;">
-    <div class="corte-title">📊 Corte del Día</div>
-    <div class="corte-fecha" id="corteFecha"></div>
-    <div class="corte-stat"><span class="corte-stat-lbl">Comandas cerradas</span><span class="corte-stat-val" id="corteN">0</span></div>
-    <div class="corte-stat"><span class="corte-stat-lbl">Pendientes</span><span class="corte-stat-val" id="corteP">0</span></div>
-    <div class="corte-stat"><span class="corte-stat-lbl">Total vendido</span><span class="corte-stat-val big" id="corteTotal">$0</span></div>
-    <div class="corte-stat"><span class="corte-stat-lbl">Mesas / Para llevar</span><span class="corte-stat-val" id="corteMesa" style="font-size:14px">—</span></div>
-    <div class="corte-stat"><span class="corte-stat-lbl">Uber Eats</span><span class="corte-stat-val" id="corteUE" style="font-size:14px;color:var(--blue)">—</span></div>
-    <div class="corte-stat"><span class="corte-stat-lbl">💵 Efectivo</span><span class="corte-stat-val" id="corteEfectivo" style="font-size:14px;color:var(--green)">—</span></div>
-    <div class="corte-stat"><span class="corte-stat-lbl">💳 Tarjeta</span><span class="corte-stat-val" id="corteTarjeta" style="font-size:14px;color:var(--blue)">—</span></div>
-    <div class="corte-stat"><span class="corte-stat-lbl">🎁 Propinas</span><span class="corte-stat-val" id="cortePropinas" style="font-size:14px;color:#8b5cf6">—</span></div>
-    <!-- Top productos -->
-    <div id="corteProductos" style="margin-top:8px;padding:10px;background:var(--g1);border-radius:8px;font-size:11px;display:none;">
-      <div style="font-weight:700;color:var(--g5);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Productos vendidos</div>
-      <div id="corteProductosList"></div>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
-      <button class="btn-corte-cancel" onclick="closeCorteOv()">Cancelar</button>
-      <button style="background:var(--blue);border:none;color:#fff;padding:11px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;" onclick="imprimirCorte()">🖨️ Imprimir corte</button>
-    </div>
-    <button class="btn-corte-cerrar" id="btn-cerrar-dia" onclick="ejecutarCorte()" style="width:100%;margin-top:8px;">🗑️ Guardar en Sheets y cerrar día</button>
+<div class="ov" id="cobroOv" onclick="closeCobroOv(event)"><div class="hoja">
+  <header><h2 id="cobroMesaLabel">Cobrar</h2><button class="cerrar" onclick="closeCobroOv()">Cerrar</button></header>
+  <div class="cuerpo">
+    <p style="font-weight:600">Cuenta</p><div class="num cobro-total" id="cobroTotal">$0</div>
+    <span class="l">Forma de pago</span>
+    <div class="dosb"><button class="chip" id="met_efectivo" onclick="setMetodo('efectivo')">Efectivo</button><button class="chip" id="met_tarjeta" onclick="setMetodo('tarjeta')">Tarjeta</button></div>
+    <span class="l">Propina</span>
+    <div class="cuatro"><button class="chip propina-btn" onclick="setPropina(0)" data-val="0">Sin</button><button class="chip propina-btn" onclick="setPropina(10)" data-val="10">10%</button><button class="chip propina-btn" onclick="setPropina(15)" data-val="15">15%</button><button class="chip propina-btn" onclick="setPropina(20)" data-val="20">20%</button></div>
+    <input class="campo" id="cobroPropina" type="number" inputmode="decimal" placeholder="Otra cantidad" aria-label="Propina en pesos" oninput="clearPropinaBtn()">
+    <div id="efectivoWrap"><label class="l" for="cobroEfectivo">Con cuánto paga</label><input class="campo" id="cobroEfectivo" type="number" inputmode="decimal" placeholder="$" oninput="calcCambio()"><div class="cambio" id="cobroCambio" style="display:none"></div></div>
+    <div style="margin:14px 0"><div class="par"><span>Subtotal sin IVA</span><b id="resSubtotal"></b></div><div class="par"><span>IVA 16%</span><b id="resIva"></b></div><div class="par"><span>Propina</span><b id="resPropina"></b></div></div>
+    <button class="btn g" onclick="confirmarCobro()">Cobrar <span id="resTotalCobrar"></span></button>
   </div>
-</div>
+</div></div>
 
-
-<!-- MODAL COBRO -->
-<div class="cobro-ov" id="cobroOv" onclick="closeCobroOv(event)">
-  <div class="cobro-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <div class="cobro-title">Cobrar mesa</div>
-      <button onclick="closeCobroOv()" style="background:var(--g1);border:1px solid var(--g2);border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer;">✕</button>
-    </div>
-    <div id="cobroMesaLabel" style="font-size:13px;color:var(--g4);margin-bottom:6px;"></div>
-    <div class="cobro-total" id="cobroTotal">$0</div>
-
-    <span class="cobro-label">Forma de pago</span>
-    <div class="cobro-metodos">
-      <div class="cobro-metodo sel" id="met_efectivo" onclick="setMetodo('efectivo')">💵 Efectivo</div>
-      <div class="cobro-metodo" id="met_tarjeta" onclick="setMetodo('tarjeta')">💳 Tarjeta</div>
-    </div>
-
-    <div id="efectivoWrap">
-      <span class="cobro-label">¿Con cuánto paga?</span>
-      <input class="cobro-input" id="cobroEfectivo" type="number" placeholder="$0" oninput="calcCambio()">
-      <div class="cobro-cambio" id="cobroCambio"></div>
-    </div>
-
-    <span class="cobro-label">Propina (opcional)</span>
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;">
-      <button onclick="setPropina(0)"  class="propina-btn" data-val="0"  style="padding:8px 4px;border:1.5px solid var(--g2);border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;background:var(--g1);color:var(--g5);">Sin propina</button>
-      <button onclick="setPropina(10)" class="propina-btn" data-val="10" style="padding:8px 4px;border:1.5px solid var(--g2);border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;background:var(--g1);color:var(--g5);">10%</button>
-      <button onclick="setPropina(15)" class="propina-btn" data-val="15" style="padding:8px 4px;border:1.5px solid var(--g2);border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;background:var(--g1);color:var(--g5);">15%</button>
-      <button onclick="setPropina(20)" class="propina-btn" data-val="20" style="padding:8px 4px;border:1.5px solid var(--g2);border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;background:var(--g1);color:var(--g5);">20%</button>
-    </div>
-    <span class="cobro-label">O ingresa el monto exacto de propina</span>
-    <input class="cobro-input" id="cobroPropina" type="number" placeholder="$0" oninput="clearPropinaBtn()">
-
-    <div id="cobroResumen" style="background:var(--g1);border-radius:8px;padding:10px 12px;font-size:13px;margin:10px 0;">
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="color:var(--g4);">Subtotal (sin IVA)</span><span id="resSubtotal">$0</span></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="color:var(--g4);">IVA (16%)</span><span id="resIva">$0</span></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="color:var(--g4);">Propina</span><span id="resPropina" style="color:var(--green);">$0</span></div>
-      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;border-top:1px solid var(--g2);padding-top:6px;margin-top:4px;"><span>Total a cobrar</span><span id="resTotalCobrar" style="color:var(--red);">$0</span></div>
-    </div>
-
-    <button class="btn-cobrar" onclick="confirmarCobro()">✓ Confirmar cobro</button>
+<div class="ov" id="impOv" onclick="closeImpresora(event)"><div class="hoja">
+  <header><h2>Impresora</h2><button class="cerrar" onclick="closeImpresora()">Cerrar</button></header>
+  <div class="cuerpo">
+    <span class="l" style="margin-top:0">Letra del ticket</span>
+    <div class="dosb"><button class="chip" id="letra_grande" onclick="setLetra('grande')">Grande</button><button class="chip" id="letra_normal" onclick="setLetra('normal')">Normal</button></div>
+    <button class="btn g" style="margin-top:14px" onclick="probarTicket()">Imprimir prueba</button>
+    <label class="l" for="impIp" style="margin-top:22px">Dirección de la PC que imprime</label>
+    <input class="campo" id="impIp" placeholder="Ejemplo: 192.168.1.5" autocomplete="off">
+    <button class="btn sec g" style="margin-top:10px" onclick="connectPrinter()">Guardar y conectar</button>
+    <p id="impMsg" role="status" style="font-weight:700;margin-top:12px"></p>
+    <button class="lnk" onclick="resetConfig()">Cambiar la dirección de la base de datos</button>
   </div>
-</div>
+</div></div>
 
-<!-- MODAL UBER EATS -->
-<div class="corte-ov" id="ueOv" onclick="closeUEOv(event)">
-  <div class="corte-box" style="max-width:420px;max-height:92dvh;overflow-y:auto;padding:14px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-      <div class="corte-title" style="font-size:17px;color:var(--green);">Registrar Uber Eats</div>
-      <button onclick="closeUEOv()" style="background:var(--g1);border:1px solid var(--g2);border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer;">✕</button>
-    </div>
-
-    <!-- CLIENTE + CODIGO -->
-    <div style="display:grid;grid-template-columns:1fr 90px;gap:8px;margin-bottom:10px;">
-      <div>
-        <label style="font-size:10px;color:var(--g4);display:block;margin-bottom:3px;font-weight:700;text-transform:uppercase;">Cliente</label>
-        <input id="ueCliente" type="text" placeholder="Nombre cliente" style="width:100%;border:1.5px solid var(--g2);border-radius:6px;padding:7px 9px;font-size:13px;outline:none;font-family:inherit;">
-      </div>
-      <div>
-        <label style="font-size:10px;color:var(--g4);display:block;margin-bottom:3px;font-weight:700;text-transform:uppercase;">Codigo</label>
-        <input id="ueCodigo" type="text" placeholder="A2097" style="width:100%;border:1.5px solid var(--g2);border-radius:6px;padding:7px 9px;font-size:13px;outline:none;font-family:inherit;">
-      </div>
-    </div>
-
-    <!-- MENU UE -->
-    <div style="font-size:10px;font-weight:700;color:var(--g4);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;">Menu Uber Eats</div>
-    <div id="ueTabs" style="display:flex;gap:6px;margin-bottom:8px;"></div>
-    <div id="ueMenuGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:10px;max-height:200px;overflow-y:auto;-webkit-overflow-scrolling:touch;"></div>
-
-    <!-- CARRITO -->
-    <div id="ueCart" style="margin-bottom:10px;display:none;">
-      <div style="font-size:10px;font-weight:700;color:var(--g4);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Pedido</div>
-      <div id="ueCartLines"></div>
-    </div>
-
-    <!-- HORA + FOTO -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-      <div>
-        <label style="font-size:10px;color:var(--g4);display:block;margin-bottom:3px;font-weight:700;text-transform:uppercase;">Hora</label>
-        <input id="ueHora" type="text" style="width:100%;border:1.5px solid var(--g2);border-radius:6px;padding:7px 9px;font-size:13px;outline:none;font-family:inherit;">
-      </div>
-      <div style="display:flex;align-items:flex-end;">
-        <button onclick="document.getElementById('uePhotoGal').click()" style="width:100%;background:var(--g1);color:var(--g5);border:1.5px solid var(--g3);padding:7px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">🖼️ Foto ticket (OCR)</button>
-      </div>
-    </div>
-
-    <input type="file" id="uePhotoGal" accept="image/*" style="display:none;" onchange="processUEPhoto(this)">
-    <img id="uePreview" style="display:none;width:100%;border-radius:8px;margin-bottom:8px;max-height:120px;object-fit:contain;border:1px solid var(--g2);">
-    <div id="ueStatus" style="text-align:center;font-size:12px;color:var(--g4);padding:4px 0;display:none;"></div>
-
-    <!-- TOTAL -->
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0 10px;border-top:1px solid var(--g2);">
-      <div style="font-size:12px;color:var(--g4);font-weight:700;text-transform:uppercase;">Total</div>
-      <div id="ueTotalDisplay" style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--red);">$0</div>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:8px;">
-      <button onclick="closeUEOv()" style="background:var(--g1);border:1.5px solid var(--g3);color:var(--g5);padding:10px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Cancelar</button>
-      <button onclick="registrarUE()" style="background:var(--green);border:none;color:#fff;padding:10px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;">✓ Registrar pedido</button>
-    </div>
+<div class="ov" id="ueOv" onclick="closeUEOv(event)"><div class="hoja">
+  <header><h2>Registrar Uber</h2><button class="cerrar" onclick="closeUEOv()">Cerrar</button></header>
+  <div class="cuerpo">
+    <div class="dos"><div><label class="l" style="margin-top:0" for="ueCliente">Cliente</label><input class="campo" id="ueCliente"></div><div><label class="l" style="margin-top:0" for="ueCodigo">Código</label><input class="campo" id="ueCodigo" placeholder="A2097"></div></div>
+    <div class="dos" style="margin-top:12px;align-items:end"><div><label class="l" style="margin-top:0" for="ueHora">Hora</label><input class="campo" id="ueHora"></div><button class="btn sec" onclick="document.getElementById('uePhotoGal').click()">Leer foto del ticket</button></div>
+    <input type="file" id="uePhotoGal" accept="image/*" style="display:none" onchange="processUEPhoto(this)">
+    <img id="uePreview" alt="Foto del ticket" style="display:none;width:100%;max-height:160px;object-fit:contain;margin-top:10px">
+    <div id="ueStatus" role="status" style="display:none;margin-top:10px;font-weight:600"></div>
+    <div class="chips" id="ueTabs" style="margin:16px 0 10px"></div>
+    <div id="ueMenuGrid" class="am-grid" style="max-height:300px;overflow-y:auto"></div>
+    <div id="ueCart" style="display:none;margin-top:14px"><h3 style="font-size:20px">Pedido</h3><div id="ueCartLines"></div></div>
+    <div class="tot"><b>Les queda, ya sin comisión</b><span class="num" id="ueTotalDisplay" style="font-size:38px">$0</span></div>
+    <button class="btn g" onclick="registrarUE()">Registrar pedido</button>
   </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<script src="menu.js"></script>
+</div></div>
+<div id="toast" role="status" hidden></div>
+<script src="menu.js?v=2"></script><script src="marco.js?v=1"></script><script src="ticket.js?v=1"></script>
 <script>
 let MENU_CAJA = RM.menu.local, MENU_UE = RM.menu.uber;
 
@@ -416,7 +177,7 @@ let addMenuKey=null, amTab=MENU_CAJA[0].cat, amSelV={};
 let editMode={};
 
 function resetConfig(){
-  if(!confirm('¿Cambiar la URL de Firebase?'))return;
+  if(!confirm('Cambiar la dirección de Firebase?'))return;
   localStorage.removeItem('rolys_caja_fb');
   clearInterval(polling);
   fbUrl='';
@@ -444,7 +205,7 @@ function entrar(){
   fbUrl = url;
   localStorage.setItem('rolys_caja_fb', fbUrl);
   document.getElementById('setup').style.display = 'none';
-  var appEl=document.getElementById('app');appEl.style.display='flex';appEl.style.flexDirection='column';appEl.style.height=window.innerHeight+'px';setTimeout(function(){appEl.style.height=window.innerHeight+'px';},100);
+  document.getElementById('app').style.display='block';
   startPolling();
 }
 window.addEventListener('load',()=>{
@@ -454,7 +215,7 @@ window.addEventListener('load',()=>{
     // Auto-entrar si ya tenía URL guardada
     fbUrl=f;
     document.getElementById('setup').style.display='none';
-    var appEl=document.getElementById('app');appEl.style.display='flex';appEl.style.flexDirection='column';appEl.style.height=window.innerHeight+'px';setTimeout(function(){appEl.style.height=window.innerHeight+'px';},100);
+    document.getElementById('app').style.display='block';
     startPolling();
   }
 });
@@ -471,24 +232,18 @@ function recalcular(c){
 }
 function startPolling(){refrescarMenu();if(!window._rm)window._rm=setInterval(refrescarMenu,15000);poll();polling=setInterval(poll,3000);}
 
-function resizeApp(){
-  var h = window.innerHeight;
-  var app = document.getElementById('app');
-  if(app && app.style.display !== 'none') app.style.height = h + 'px';
-}
-window.addEventListener('resize', resizeApp);
-window.addEventListener('orientationchange', function(){ setTimeout(resizeApp, 100); });
+window.addEventListener('resize',()=>{if(polling)renderDetalle();});
 
+function conexion(ok){const p=document.getElementById('connPill');p.className='con'+(ok?'':' err');p.textContent=ok?'':'Sin conexión, se reintenta solo';}
 async function poll(){
   try{
     const r=await fetch(`${fbUrl}/comandas.json`);
     if(!r.ok)throw new Error();
     const data=await r.json()||{};
-    document.getElementById('connPill').className='conn-pill ok';
-    document.getElementById('connPill').textContent='● Conectado';
+    conexion(true);
     for(const key of Object.keys(data)){
       if(!lastKeys.has(key)){
-        showAlerta(data[key]);playBeep();
+        showAlerta(data[key],key);playBeep();
         if(typeof PRINT_SERVER!=='undefined' && PRINT_SERVER && !PRINT_SERVER.includes('XXX')) printTicket(data[key]);
         lastKeys.add(key);
         saveSeenKeys();
@@ -497,110 +252,64 @@ async function poll(){
     comandas=data;
     renderList();updateStats();
   }catch{
-    document.getElementById('connPill').className='conn-pill err';
-    document.getElementById('connPill').textContent='● Sin conexión';
+    conexion(false);
   }
 }
 
-function setFilter(f,el){filter=f;document.querySelectorAll('.ftab').forEach(e=>e.classList.remove('active'));el.classList.add('active');renderList();}
+function setFilter(f,el){filter=f;document.querySelectorAll('#filtros .chip').forEach(e=>e.classList.remove('on'));el.classList.add('on');renderList();}
 
+// Los textos los escribe el mesero: se limpian antes de ponerlos en pantalla
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $m=TK.pesos;
+let sel=null, abierto=false;
+function nombreDe(c){return c.canal==='ubereats'?'Uber '+(c.codigoUE||''):/^\d+$/.test(String(c.mesa??''))?'Mesa '+c.mesa:String(c.mesa??'');}
+function etiqueta(c){
+  if(c.cobro) return ['Cobrada','ver'];
+  if(c.estado==='pendiente') return ['Nueva','roja'];
+  if(c.estado==='lista') return ['Lista','ama'];
+  return c.canal==='ubereats'?['Entregada','ver']:['Por cobrar','ama'];
+}
+// Solo se redibuja lo que cambió, para que un toque no se pierda a media actualización
+function poner(id,html){const e=document.getElementById(id);if(e._h!==html){e._h=html;e.innerHTML=html;}return e;}
 function renderList(){
-  const wrap=document.getElementById('listWrap');
   let entries=Object.entries(comandas).sort(([,a],[,b])=>b.timestamp-a.timestamp);
   if(filter!=='todas')entries=entries.filter(([,c])=>c.estado===filter);
-  if(!entries.length){
-    wrap.innerHTML=`<div class="empty-list"><div class="empty-icon">🧾</div><div class="empty-title">Sin comandas</div><div class="empty-sub">${filter==='todas'?'Las comandas aparecerán aquí':'Sin comandas con este estado'}</div></div>`;
-    return;
-  }
-  // Diagnóstico: mostrar primera comanda en consola
-  if(entries.length > 0) {
-    console.log('[Caja] Primera comanda:', JSON.stringify(entries[0][1]).slice(0,300));
-  }
-  wrap.innerHTML=entries.map(([key,c])=>renderCard(key,c)).join('');
+  if(!comandas[sel]){sel=null;abierto=false;}
+  if(!sel&&entries.length)sel=entries[0][0];
+  poner('listWrap',entries.length?entries.map(([key,c])=>renderCard(key,c)).join(''):
+    `<div class="vacio"><b>${filter==='todas'?'Sin comandas todavía':'Ninguna comanda aquí'}</b><br>${filter==='todas'?'Aparecen solas cuando el mesero las manda.':'Cambia el filtro para ver las demás.'}</div>`);
+  renderDetalle();
 }
-
 function renderCard(key,c){
-  const estadoClass=c.estado==='lista'?'lista':c.estado==='entregado'?'entregado':'';
-  const isUE = c.canal==='ubereats';
-  // Items por persona o flat
-  let itemsHtml='';
-  if(c.personas&&c.personas.length){
-    itemsHtml=`<div class="cmd-personas">`;
-    for(const p of c.personas){
-      if(!p.items||!p.items.length)continue;
-      itemsHtml+=`<div class="cmd-persona-block"><div class="cmd-persona-name">👤 ${p.nombre}</div>`;
-      itemsHtml+=p.items.map(i=>`
-        <div class="cmd-item-line"><span>${i.qty}x ${i.nombre}</span><span class="cmd-item-price">$${i.subtotal}</span></div>
-        ${i.comentario?`<div class="cmd-item-comment">↳ ${i.comentario}</div>`:''}`).join('');
-      itemsHtml+=`</div>`;
-    }
-    itemsHtml+=`</div>`;
-  } else if(c.items){
-    itemsHtml=`<div class="cmd-personas"><div class="cmd-persona-block">`;
-    itemsHtml+=c.items.map(i=>`<div class="cmd-item-line"><span>${i.qty}x ${i.nombre}</span><span class="cmd-item-price">$${i.subtotal}</span></div>`).join('');
-    itemsHtml+=`</div></div>`;
-  }
-
-  // Edit section
-  const isEdit=editMode[key];
-  let editHtml='';
-  if(isEdit&&c.personas){
-    editHtml=`<div class="cmd-edit-section show"><div class="edit-title">✏️ Editar cantidades</div>`;
-    for(const pi in c.personas){
-      const p=c.personas[pi];
-      if(!p.items||!p.items.length)continue;
-      editHtml+=`<div style="font-size:11px;font-weight:700;color:var(--blue);margin-bottom:5px;">👤 ${p.nombre}</div>`;
-      editHtml+=p.items.map((item,ii)=>`
-        <div class="edit-line">
-          <div class="edit-qty-ctrl">
-            <button class="eqbtn" data-action="editqty" data-key="${key}" data-pi="${pi}" data-ii="${ii}" data-delta="-1">−</button>
-            <div class="eqnum">${item.qty}</div>
-            <button class="eqbtn" data-action="editqty" data-key="${key}" data-pi="${pi}" data-ii="${ii}" data-delta="1">+</button>
-          </div>
-          <span class="edit-name">${item.nombre}</span>
-          <span class="edit-price">$${item.subtotal}</span>
-        </div>`).join('');
-    }
-    editHtml+=`</div>`;
-  }
-
-  return `<div class="cmd-card ${estadoClass}" id="cmd-${key}">
-    <div class="cmd-hdr">
-      <div>
-        <div class="cmd-mesa">${isUE?'<span style="background:#06b;color:#fff;font-size:12px;padding:1px 6px;border-radius:4px;font-family:DM Sans,sans-serif;font-weight:700;vertical-align:middle;margin-right:4px;">UE</span>':''}${c.canal==='ubereats'?c.codigoUE||'UberEats':('Mesa '+(c.mesa||''))}</div>
-        <div class="cmd-meta">${c.canal==='ubereats'?(c.cliente||''):''}${c.mesero&&c.canal!=='ubereats'?' · '+c.mesero:''} · ${c.hora||''}</div>
-      </div>
-      <div class="cmd-total">$${parseFloat(c.total||0).toFixed(2)}</div>
-    </div>
-    ${itemsHtml}
-    ${c.nota?`<div class="cmd-nota">📝 ${c.nota}</div>`:''}
-    ${editHtml}
-    <div class="cmd-actions">
-      <button class="btn-estado btn-pendiente" data-action="estado" data-key="${key}" data-estado="pendiente">⏳ Pendiente</button>
-      <button class="btn-estado btn-lista" data-action="estado" data-key="${key}" data-estado="lista">✅ Lista</button>
-      <button class="btn-estado btn-entregado" data-action="estado" data-key="${key}" data-estado="entregado">🤝 Entregada</button>
-      <button class="btn-estado" style="background:var(--green);color:#fff;border-color:var(--green);${isUE?'display:none':''}" data-action="cobrar" data-key="${key}">💰 Cobrar</button>
-    </div>
-    <div class="cmd-actions-row2">
-      ${c.estado!=='entregado'?`<button class="btn-editar" data-action="edit" data-key="${key}">✏️ Editar</button>`:'<div></div>'}
-      ${c.estado!=='entregado'?`<button class="btn-agregar" data-action="add" data-key="${key}" data-mesa="Mesa ${c.mesa}">➕ Agregar</button>`:'<div></div>'}
-      <button class="btn-imprimir" data-action="print" data-key="${key}">🖨️ Imprimir</button>
-      <button class="btn-eliminar" data-action="delete" data-key="${key}">✕</button>
-    </div>
-  </div>`;
+  const [t,k]=etiqueta(c),ue=c.canal==='ubereats';
+  return `<button class="cmd-card ${t==='Nueva'?'nueva':''}" id="cmd-${esc(key)}" data-action="ver" data-key="${esc(key)}" aria-pressed="${key===sel}"><span class="a"><span class="tit">${esc(nombreDe(c))}</span><small>${esc([ue?c.cliente:c.mesero,c.hora].filter(Boolean).join(', '))}</small></span><span class="b"><b>${$m(c.total)}</b><span class="tag ${k}">${t}</span></span></button>`;
+}
+function renderDetalle(){
+  const c=comandas[sel],key=esc(sel),d=document.getElementById('detalle');
+  d.hidden=!c;d.classList.toggle('abierto',!!c&&abierto);document.body.style.overflow=c&&abierto&&innerWidth<900?'hidden':'';
+  if(!c){d._h=null;return;}
+  const ue=c.canal==='ubereats',ed=!!editMode[sel],G=c.personas&&c.personas.length?c.personas:[{nombre:'',items:c.items||[]}];
+  const con=G.filter(p=>p.items&&p.items.length).length;
+  const lineas=G.map((p,pi)=>!p.items||!p.items.length?'':(p.nombre&&con>1?`<div class="per">${esc(p.nombre)}</div>`:'')+p.items.map((i,ii)=>`<div class="lin">${ed&&c.personas?`<span class="cant"><button data-action="editqty" data-key="${key}" data-pi="${pi}" data-ii="${ii}" data-delta="-1" aria-label="Quitar uno">−</button><b>${esc(i.qty)}</b><button data-action="editqty" data-key="${key}" data-pi="${pi}" data-ii="${ii}" data-delta="1" aria-label="Agregar uno">+</button></span>`:`<span class="q">${esc(i.qty)}</span>`}<span class="n">${esc(i.nombre)}${i.comentario?`<small>${esc(i.comentario)}</small>`:''}</span><span>${$m(i.subtotal)}</span></div>`).join('')).join('');
+  const b=(ac,t,cl)=>`<button class="btn ${cl||'sec'}" data-action="${ac}" data-key="${key}">${t}</button>`;
+  const fin=c.estado==='entregado';
+  poner('detalle',`<header><h2>${esc(nombreDe(c))}</h2><span>${esc([ue?c.cliente:c.mesero,c.hora].filter(Boolean).join(', '))}</span><button class="volver" data-action="volver" data-key="${key}">Volver</button></header>
+  <div class="cuerpo">${lineas}${c.nota?`<div class="nota">${esc(c.nota)}</div>`:''}
+  <div class="tot"><b>Total</b><span class="num">${$m(c.total)}</span></div>
+  ${c.cobro?`<p class="tag ver" style="white-space:normal;margin-bottom:12px">Cobrada con ${esc(c.cobro.metodo)}: ${$m(c.cobro.totalCobrado)}${c.cobro.propina>0?', propina '+$m(c.cobro.propina):''}</p>`:''}
+  ${ue?'':`<button class="btn g ${c.cobro?'sec':''}" data-action="cobrar" data-key="${key}">${c.cobro?'Corregir cobro':'Cobrar '+$m(c.total)}</button>`}
+  <div class="acc">${fin?'':b('add','Agregar')+b('edit',ed?'Listo':'Editar',ed?'ink':'sec')}${b('print','Imprimir')}${b('delete','Cancelar','txt')}</div>
+  <div class="edo">${[['pendiente','Nueva'],['lista','Lista'],['entregado','Entregada']].map(([e,t])=>`<button class="chip" data-action="estado" data-key="${key}" data-estado="${e}" aria-pressed="${c.estado===e}">${t}</button>`).join('')}</div></div>`);
 }
 
 function updateStats(){
-  const vals=Object.values(comandas);
-  const isUE=c=>c.canal==='ubereats';
-  document.getElementById('stPend').textContent=vals.filter(c=>c.estado==='pendiente').length;
-  document.getElementById('stList').textContent=vals.filter(c=>c.estado==='lista').length;
-  const totalAll=parseFloat(vals.reduce((s,c)=>s+(parseFloat(c.total)||0),0).toFixed(2));
-  const totalUE=parseFloat(vals.filter(isUE).reduce((s,c)=>s+(parseFloat(c.total)||0),0).toFixed(2));
-  const totalMesa=parseFloat(vals.filter(c=>!isUE(c)).reduce((s,c)=>s+(parseFloat(c.total)||0),0).toFixed(2));
-  document.getElementById('stTotal').textContent='$'+totalAll.toFixed(2);
-  const n=vals.length;
-  document.getElementById('hdrSub').textContent=n>0?`${n} comandas | Mesas $${totalMesa.toFixed(2)} | UE $${totalUE.toFixed(2)}`:'Esperando comandas...';
+  const vals=Object.values(comandas),isUE=c=>c.canal==='ubereats';
+  const suma=l=>l.reduce((s,c)=>s+(parseFloat(c.total)||0),0),g=n=>n?String(n):'';
+  document.getElementById('stPend').textContent=g(vals.filter(c=>c.estado==='pendiente').length);
+  document.getElementById('stList').textContent=g(vals.filter(c=>c.estado==='lista').length);
+  document.getElementById('stTotal').textContent=$m(suma(vals));
+  document.getElementById('stN').textContent=vals.length+(vals.length===1?' comanda':' comandas');
+  document.getElementById('hdrSub').textContent=vals.length?`Local ${$m(suma(vals.filter(c=>!isUE(c))))}, Uber ${$m(suma(vals.filter(isUE)))}.`:'';
 }
 
 async function setEstado(key,estado){
@@ -645,59 +354,38 @@ async function editQty(key,pi,ii,delta){
 function menuAgregar(){const x=comandas[addMenuKey];return x&&x.canal==='ubereats'?MENU_UE:MENU_CAJA;}
 function openAddMenu(key,mesa){
   addMenuKey=key;amTab=menuAgregar()[0].cat;
-  document.getElementById('amSub').textContent=mesa;
+  document.getElementById('amSub').textContent='Agregar a '+nombreDe(comandas[key]);
   renderAmTabs();renderAmGrid();
   document.getElementById('addMenuOv').classList.add('show');
 }
 function closeAddMenu(e){if(e&&e.target!==e.currentTarget)return;document.getElementById('addMenuOv').classList.remove('show');}
 function renderAmTabs(){
   document.getElementById('amTabs').innerHTML=menuAgregar().map(c=>
-    `<button class="amtab ${c.cat===amTab?'active':''}" onclick="setAmTab('${c.cat}')">${c.icon||''} ${c.cat}</button>`
+    `<button class="chip ${c.cat===amTab?'on':''}" onclick="setAmTab('${c.cat}')">${c.cat}</button>`
   ).join('');
 }
 function setAmTab(c){amTab=c;renderAmTabs();renderAmGrid();}
 function renderAmGrid(){
   const cat=menuAgregar().find(c=>c.cat===amTab);if(!cat)return;
-  const html=cat.items.map(item=>{
-    const off=item.off||(item.v&&item.v.every(v=>v.off));
-    let sel=amSelV[item.id]??0;
-    if(item.v&&(!item.v[sel]||item.v[sel].off)) sel=Math.max(0,item.v.findIndex(v=>!v.off));
-    amSelV[item.id]=sel;
-    let bottom='';
-    if(item.v){
-      const chips=item.v.map((v,i)=>`<span class="am-vchip ${i===sel?'on':''}" onclick="event.stopPropagation();setAmV('${item.id}',${i})">${v.l}</span>`).join('');
-      bottom=`<div class="am-vchips">${chips}</div>`;
-    } else if(item.sabores){
-      bottom=`<div class="am-vchips">${item.sabores.map((s,i)=>`<span class="am-vchip ${i===sel?'on':''}" onclick="event.stopPropagation();setAmV('${item.id}',${i})">${s}</span>`).join('')}</div><div class="am-card-price">$${item.p}</div>`;
-    } else if(item.electrolit){
-      bottom=`<div class="am-efwrap"><input class="am-ef" id="amef_${item.id}" placeholder="Sabor..." onclick="event.stopPropagation()"></div><div class="am-card-price">$${item.p}</div>`;
-    } else {
-      bottom=`<div class="am-card-price">$${item.p}</div>`;
-    }
-    return `<div class="am-card" ${off?'style="opacity:.4"':''} onclick="addToComanda('${item.id}')">
-      <div class="am-card-name">${item.e||''} ${item.n}</div>
-      ${item.s?`<div class="am-card-sub">${item.s}</div>`:''}
-      ${off?'<div class="am-card-price">Agotado</div>':bottom}
-    </div>`;
+  document.getElementById('amGrid').innerHTML=cat.items.map(item=>{
+    const v=item.v||(item.sabores?item.sabores.map(l=>({l,p:item.p})):null);
+    if(!v)return `<button class="am-card" ${item.off?'disabled':''} onclick="addToComanda('${item.id}')"><span>${item.n}</span><span>${item.off?'Agotado':$m(item.p)}</span></button>`;
+    return `<div class="am-v"><b>${item.n}</b><div>${v.map((x,i)=>`<button ${item.off||x.off?'disabled':''} onclick="addToComanda('${item.id}',${i})">${x.l}<br>${item.off||x.off?'Agotado':$m(x.p)}</button>`).join('')}</div></div>`;
   }).join('');
-  document.getElementById('amGrid').innerHTML=html;
 }
-function setAmV(id,i){amSelV[id]=i;renderAmGrid();}
 
-async function addToComanda(itemId){
+
+async function addToComanda(itemId,vi){
+  if(vi!==undefined)amSelV[itemId]=vi;
   const key=addMenuKey;
   if(!comandas[key])return;
   const item=menuAgregar().flatMap(c=>c.items).find(i=>i.id===itemId);
   if(!item)return;
-  if(item.off||(item.v&&item.v.every(v=>v.off))){toast(item.n+' está agotado',true);return;}
+  if(item.off||(item.v&&(item.v[amSelV[itemId]??0]||{off:true}).off)){toast(item.n+' está agotado',true);return;}
   let precio,nombre,vLabel=null;
   if(item.v){const v=item.v[amSelV[itemId]??0];precio=v.p;vLabel=v.l;nombre=item.n+' '+v.l;}
   else if(item.sabores){precio=item.p;nombre=item.n+' '+item.sabores[amSelV[itemId]??0];}
-  else if(item.electrolit){
-    const ef=document.getElementById('amef_'+itemId);
-    const sabor=ef?ef.value.trim():'';
-    precio=item.p;nombre=item.n+(sabor?' '+sabor:'');
-  } else {precio=item.p;nombre=item.n;}
+  else {precio=item.p;nombre=item.n;}
 
   // Añadir a la primera persona o crear una genérica
   if(!comandas[key].personas)comandas[key].personas=[];
@@ -711,7 +399,7 @@ async function addToComanda(itemId){
   try{
     await fetch(`${fbUrl}/comandas/${key}.json`,{method:'PATCH',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({personas:comandas[key].personas,total:comandas[key].total,promos:comandas[key].promos||[]})});
-    toast(`${nombre} agregado ✓`);
+    toast(`${nombre} agregado`);
     renderList();updateStats();
   }catch{toast('Error al agregar',true);}
 }
@@ -733,6 +421,7 @@ async function eliminar(key){
 }
 
 // CORTE
+const cu=(n,v)=>$m(v)+(n?' en '+n:'');
 function openCorte(){
   const vals=Object.values(comandas);
   const f=v=>parseFloat((v||0).toFixed(2));
@@ -765,23 +454,14 @@ function openCorte(){
   document.getElementById('corteFecha').textContent=fecha;
   document.getElementById('corteN').textContent=entregadas+' de '+vals.length;
   document.getElementById('corteP').textContent=pendientes;
-  document.getElementById('corteTotal').textContent='$'+total.toFixed(2);
-  document.getElementById('corteMesa').textContent=`${nMesa} comandas: $${totalMesa.toFixed(2)}`;
-  document.getElementById('corteUE').textContent=`${nUE} pedidos: $${totalUE.toFixed(2)}`;
-  document.getElementById('corteEfectivo').textContent=`${cEfectivo.length} comandas: $${efectivo.toFixed(2)}`;
-  document.getElementById('corteTarjeta').textContent=`${cTarjeta.length} comandas: $${tarjeta.toFixed(2)}`;
-  document.getElementById('cortePropinas').textContent='$'+propinas.toFixed(2);
+  document.getElementById('corteTotal').textContent=$m(total);
+  document.getElementById('corteMesa').textContent=cu(nMesa,totalMesa);
+  document.getElementById('corteUE').textContent=cu(nUE,totalUE);
+  document.getElementById('corteEfectivo').textContent=cu(cEfectivo.length,efectivo);
+  document.getElementById('corteTarjeta').textContent=cu(cTarjeta.length,tarjeta);
+  document.getElementById('cortePropinas').textContent=$m(propinas);
 
-  // Agregar fila total cobrado si no existe
-  let tcEl=document.getElementById('corteTotalCobrado');
-  if(!tcEl){
-    const newStat=document.createElement('div');
-    newStat.className='corte-stat';
-    newStat.innerHTML=`<span class="corte-stat-lbl">✅ Total cobrado</span><span class="corte-stat-val big" id="corteTotalCobrado" style="color:var(--green)">$0</span>`;
-    document.getElementById('cortePropinas').closest('.corte-stat').insertAdjacentElement('afterend',newStat);
-    tcEl=document.getElementById('corteTotalCobrado');
-  }
-  tcEl.textContent='$'+totalCobrado.toFixed(2);
+  document.getElementById('corteTotalCobrado').textContent=$m(totalCobrado);
 
   // Desglose por producto
   const prodMap={};
@@ -807,10 +487,7 @@ function openCorte(){
   if(sorted.length&&prodEl&&listEl){
     prodEl.style.display='block';
     listEl.innerHTML=sorted.map(([nombre,d])=>
-      `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid var(--g2);">
-        <span style="color:var(--g5);">${d.qty}x ${nombre}</span>
-        <span style="color:var(--red);font-weight:600;">$${d.total.toFixed(2)}</span>
-      </div>`
+      `<div class="par"><span>${d.qty} ${esc(nombre)}</span><b>${$m(d.total)}</b></div>`
     ).join('');
   }
   document.getElementById('corteOv').classList.add('show');
@@ -836,10 +513,6 @@ function buildCorteTicket(){
 
   const fecha=new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'});
   const hora=new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
-  const W=42;
-  const center=s=>' '.repeat(Math.max(0,Math.floor((W-s.length)/2)))+s;
-  const row=(l,r)=>{const sp=Math.max(1,W-l.length-r.length);return l.length+r.length>=W?l.slice(0,W-r.length-1)+' '+r:l+' '.repeat(sp)+r;};
-
   const prodMap={};
   vals.forEach(c=>{
     (c.personas||[]).forEach(p=>(p.items||[]).forEach(item=>{
@@ -854,53 +527,16 @@ function buildCorteTicket(){
     });
   });
 
-  let L=[];
-  L.push('==========================================');
-  L.push(center('BIRRIA ROLYS COAPA'));
-  L.push(center('CORTE DEL DIA'));
-  L.push('==========================================');
-  L.push('Fecha: '+fecha+'   Hora: '+hora);
-  L.push('------------------------------------------');
-  L.push('VENTAS POR CANAL:');
-  L.push(row('  Mesas / Para llevar','$'+totalMesa.toFixed(2)));
-  L.push(row('  Uber Eats ('+nUE+' pedidos)','$'+totalUE.toFixed(2)));
-  L.push('------------------------------------------');
-  L.push('FORMA DE PAGO:');
-  L.push(row('  Efectivo ('+cEfectivo.length+')','$'+efectivo.toFixed(2)));
-  L.push(row('  Tarjeta ('+cTarjeta.length+')','$'+tarjeta.toFixed(2)));
-  L.push(row('  Propinas','$'+propinas.toFixed(2)));
-  L.push('------------------------------------------');
-  L.push('PRODUCTOS VENDIDOS:');
-  Object.entries(prodMap).sort((a,b)=>b[1].qty-a[1].qty).forEach(function(entry){
-    var nombre=entry[0]; var d=entry[1];
-    var nm=('  '+d.qty+'x '+nombre).slice(0,W-8);
-    L.push(row(nm,'$'+d.total.toFixed(2)));
-  });
-  L.push('==========================================');
-  L.push(center('TOTAL VENTAS: $'+total.toFixed(2)));
-  L.push(center('TOTAL COBRADO: $'+totalCobrado.toFixed(2)));
-  L.push('==========================================');
-  L.push(''); L.push(''); L.push('');
-  return L.join('\n');
+  const R=[{c:"BIRRIA ROLY'S COAPA",t:2},{c:'CORTE DEL DÍA',t:3,n:1},{e:1},{i:fecha,d:hora},{r:'='}];
+  const f2=(i,v)=>R.push({i,d:$m(v),t:2});
+  f2('Mesas y para llevar',totalMesa);f2('Uber Eats ('+nUE+')',totalUE);R.push({r:'-'});
+  f2('Efectivo ('+cEfectivo.length+')',efectivo);f2('Tarjeta ('+cTarjeta.length+')',tarjeta);f2('Propinas',propinas);R.push({r:'-'});
+  Object.entries(prodMap).sort((a,b)=>b[1].qty-a[1].qty).forEach(([n,d])=>R.push({q:String(d.qty),i:n,d:$m(d.total),t:2}));
+  R.push({r:'='},{i:'VENDIDO',d:$m(total),t:3,td:3},{i:'COBRADO',d:$m(totalCobrado),t:3,td:3});
+  return R;
 }
 
-async function imprimirCorte(){
-  const txt=buildCorteTicket();
-  const ps=localStorage.getItem('rolys_print_server')||'';
-  if(ps&&!ps.includes('XXX')){
-    try{
-      const r=await fetch(ps+'/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:txt})});
-      const d=await r.json();
-      if(d.ok){toast('Corte impreso ✓');return;}
-    }catch{}
-  }
-  // Fallback ventana
-  const w=window.open('','_blank','width=340,height=700');
-  if(!w){toast('Permite ventanas emergentes',true);return;}
-  w.document.write(`<!DOCTYPE html><html><head><title>Corte</title><style>*{margin:0;padding:0;}body{font-family:'Courier New',monospace;font-size:12pt;line-height:1.35;padding:6mm;background:white;color:black;width:80mm;}pre{white-space:pre-wrap;word-break:break-word;}@media print{@page{size:80mm auto;margin:3mm;}body{width:auto;}}</style></head><body><pre>${txt.replace(/</g,'&lt;')}</pre><script>window.onload=()=>setTimeout(()=>window.print(),200);<\/script></body></html>`);
-  w.document.close();
-  toast('Abriendo impresión del corte...');
-}
+async function imprimirCorte(){if(await imprimir(buildCorteTicket(),'Corte'))toast('Corte impreso');}
 function closeCorteOv(e){if(e&&e.target!==e.currentTarget)return;document.getElementById('corteOv').classList.remove('show');}
 const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwx78hpXgSCvv8iEXFg1wSkgk9rpNTn0Evijp-C2Cettw4eIEg3hyf1Wu0dHsfoggwv/exec';
 
@@ -913,7 +549,7 @@ async function ejecutarCorte(){
   btn.disabled = true;
   try{ await cerrarDia(btn); }
   finally{
-    btn.textContent = '🗑️ Guardar en Sheets y cerrar día';
+    btn.textContent = 'Guardar en Sheets y cerrar día';
     btn.disabled = false;
   }
 }
@@ -938,7 +574,7 @@ async function cerrarDia(btn){
   const sinCobro = keys.filter(k=>dia[k].canal!=='ubereats' && !dia[k].cobro);
   const aviso = sinCobro.length
     ? `OJO: hay ${sinCobro.length} sin cobrar (${sinCobro.map(k=>dia[k].mesa+' $'+dia[k].total).join(', ')}).\n\n` : '';
-  if(!confirm(aviso+`¿Cerrar el día con ${keys.length} comandas? Se guardan en Google Sheets y se limpia la caja.`)) return;
+  if(!confirm(aviso+`Cerrar el día con ${keys.length} comandas? Se guardan en Google Sheets y se limpia la caja.`)) return;
 
   // 3. Respaldo en este equipo antes de borrar nada (ultimos 15 cortes)
   try{
@@ -948,7 +584,7 @@ async function cerrarDia(btn){
   }catch(e){ console.error('[Respaldo]', e); }
 
   // 4. Mandar a Sheets solo lo que no se haya mandado antes
-  btn.textContent = '⏳ Guardando en Sheets...';
+  btn.textContent = 'Guardando en Sheets';
   const ya = enviadasASheets();
   const nuevas = keys.filter(k=>!ya.has(k));
   if(nuevas.length){
@@ -980,95 +616,57 @@ async function cerrarDia(btn){
   saveSeenKeys();editMode={};
   document.getElementById('corteOv').classList.remove('show');
   renderList();updateStats();
-  toast('✓ Día cerrado. Revisa Google Sheets');
+  toast('Día cerrado. Ya está en Sheets');
 }
 
 // IMPRIMIR
 function printTicketByKey(key){if(comandas[key])printTicket(comandas[key]);}
 
-function buildTicket(c){
-  const W=42;
-  const center=s=>' '.repeat(Math.max(0,Math.floor((W-s.length)/2)))+s;
-  const row=(l,r)=>{const sp=Math.max(1,W-l.length-r.length);return l.length+r.length>=W?l.slice(0,W-r.length-1)+' '+r:l+' '.repeat(sp)+r;};
-  let L=[];
-  L.push('==========================================');
-  L.push(center('BIRRIA ROLYS COAPA'));
-  L.push('==========================================');
-  L.push(`Fecha: ${c.fecha||''}  Hora: ${c.hora||''}`);
-  L.push(`Mesa: ${c.mesa}  Mesero: ${c.mesero||''}`);
-  L.push('------------------------------------------');
-  if(c.personas&&c.personas.length){
-    for(const p of c.personas){
-      if(!p.items||!p.items.length)continue;
-      L.push(`[${p.nombre}]`);
-      for(const item of p.items){
-        const nm=`${item.qty}x ${item.nombre}`;
-        const pr=`$${item.subtotal}`;
-        L.push(row(nm,pr));
-        if(item.comentario)L.push(`  > ${item.comentario}`);
-      }
-    }
-  } else if(c.items){
-    for(const item of c.items){L.push(row(`${item.qty}x ${item.nombre}`,`$${item.subtotal}`));}
-  }
-  L.push('==========================================');
-  L.push(center(`TOTAL: $${c.total}`));
-  L.push('==========================================');
-  if(c.nota){L.push('NOTA: '+c.nota);L.push('------------------------------------------');}
-  L.push('');L.push('');L.push('');
-  return L.join('\n');
-}
-
-async function printTicket(c){
-  const txt=buildTicket(c);
-  // Intentar servidor WiFi primero
-  if(PRINT_SERVER && !PRINT_SERVER.includes('XXX')){
+// Manda a la impresora de la PC. Si no contesta, abre la ventana de impresión del navegador
+async function imprimir(R,titulo){
+  if(PRINT_SERVER&&!PRINT_SERVER.includes('XXX')){
     try{
-      const r = await fetch(PRINT_SERVER+'/print', {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ticket:txt}),
-        signal: AbortSignal.timeout(5000)
-      });
-      const d = await r.json();
-      if(d.ok){ toast('🖨️ Ticket impreso ✓'); return; }
-      else { toast('Error impresora: '+d.error, true); }
-    } catch(e){
-      toast('Servidor no responde — abriendo ventana', false);
-    }
+      const r=await fetch(PRINT_SERVER+'/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TK.texto(R)}),signal:AbortSignal.timeout(8000)});
+      const d=await r.json();
+      if(d.ok)return true;
+      toast('La impresora no respondió: '+d.error,true);
+    }catch(e){toast('La PC de impresión no responde, se abre la ventana',true);}
   }
-  // Fallback: ventana del navegador
-  const w=window.open('','_blank','width=340,height=620');
-  if(!w){toast('Permite ventanas emergentes',true);return;}
-  w.document.write(`<!DOCTYPE html><html><head><title>Ticket</title><style>*{margin:0;padding:0;}body{font-family:'Courier New',monospace;font-size:12pt;line-height:1.35;padding:6mm;background:white;color:black;width:80mm;}pre{white-space:pre-wrap;word-break:break-word;}@media print{@page{size:80mm auto;margin:3mm;}body{width:auto;}}</style></head><body><pre>${txt.replace(/</g,'&lt;')}</pre><script>window.onload=()=>setTimeout(()=>window.print(),200);<\/script></body></html>`);
-  w.document.close();
+  const w=window.open('','_blank','width=380,height=680');
+  if(!w){toast('Permite ventanas emergentes para imprimir',true);return false;}
+  w.document.write(TK.html(R,titulo));w.document.close();return false;
+}
+async function printTicket(c){if(await imprimir(TK.comanda(c),'Ticket'))toast('Ticket impreso');}
+function openImpresora(){
+  document.getElementById('impIp').value=PRINT_SERVER.includes('XXX')?'':PRINT_SERVER.replace('http://','').replace(':5000','');
+  document.getElementById('impMsg').textContent='';pintarLetra();
+  document.getElementById('impOv').classList.add('show');
+}
+function closeImpresora(e){if(e&&e.target!==e.currentTarget)return;document.getElementById('impOv').classList.remove('show');}
+function pintarLetra(){['grande','normal'].forEach(x=>document.getElementById('letra_'+x).setAttribute('aria-pressed',(x==='grande')===TK.grande()));}
+function setLetra(x){localStorage.setItem('rolys_ticket',x);pintarLetra();}
+function probarTicket(){
+  const n=new Date();
+  printTicket({mesa:'Prueba',mesero:'Mesero 1',fecha:n.toLocaleDateString('es-MX'),hora:n.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}),total:319,nota:'',
+    personas:[{nombre:'Persona 1',items:[{qty:1,nombre:'Combo Quesabirrias',subtotal:149}]},{nombre:'Persona 2',items:[{qty:1,nombre:'Ramen de Birria',subtotal:170,comentario:'Sin cebolla'}]}]});
 }
 
 // URL del servidor puente en la PC
 let PRINT_SERVER = localStorage.getItem('rolys_print_server') || 'http://192.168.1.XXX:5000';
 
 async function connectPrinter(){
-  const ip = prompt('IP de la PC con el servidor de impresión:\n(ejemplo: 192.168.1.5)', PRINT_SERVER.replace('http://','').replace(':5000',''));
-  if(!ip) return;
-  PRINT_SERVER = 'http://'+ip.trim()+':5000';
-  localStorage.setItem('rolys_print_server', PRINT_SERVER);
-  // Probar conexión
-  try{
-    toast('Probando conexión...');
-    const r = await fetch(PRINT_SERVER+'/status', {signal: AbortSignal.timeout(4000)});
-    const d = await r.json();
-    if(d.ok){
-      toast('🖨️ Servidor conectado ✓');
-      document.getElementById('connPill').textContent='🖨️ Conectado';
-      document.getElementById('connPill').className='conn-pill ok';
-    }
-  } catch(e){
-    toast('No se pudo conectar al servidor. ¿Está corriendo?', true);
-  }
+  const ip=document.getElementById('impIp').value.trim().replace(/^https?:\/\//,'').replace(/:5000.*$/,''),m=document.getElementById('impMsg');
+  if(!ip){m.textContent='Escribe la dirección';return;}
+  PRINT_SERVER='http://'+ip+':5000';
+  localStorage.setItem('rolys_print_server',PRINT_SERVER);
+  m.textContent='Probando conexión';
+  try{const r=await fetch(PRINT_SERVER+'/status',{signal:AbortSignal.timeout(4000)});m.textContent=(await r.json()).ok?'Impresora conectada':'La PC contestó con un error';}
+  catch(e){m.textContent='No contesta. Revisa que el programa de impresión esté abierto en la PC';}
 }
 
-function showAlerta(c){document.getElementById('alertaSub').textContent=`Mesa ${c.mesa} · ${c.mesero||''} · $${c.total}`;document.getElementById('alertaOv').classList.add('show');}
-function closeAlerta(){document.getElementById('alertaOv').classList.remove('show');}
+let alertaKey=null;
+function showAlerta(c,key){alertaKey=key;document.getElementById('alertaMesa').textContent=nombreDe(c);document.getElementById('alertaSub').textContent=[c.canal==='ubereats'?c.cliente:c.mesero,$m(c.total)].filter(Boolean).join(', ');document.getElementById('alertaOv').classList.add('show');}
+function closeAlerta(ver){document.getElementById('alertaOv').classList.remove('show');if(ver&&comandas[alertaKey]){filter='todas';document.querySelectorAll('#filtros .chip').forEach((e,i)=>e.classList.toggle('on',!i));sel=alertaKey;abierto=true;renderList();}}
 
 function playBeep(){try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator();const g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.setValueAtTime(0.3,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.4);o.start();o.stop(ctx.currentTime+0.4);}catch{}}
 
@@ -1099,7 +697,7 @@ function closeUEOv(e){
 
 function renderUETabs(){
   document.getElementById('ueTabs').innerHTML = MENU_UE.map(c =>
-    `<button onclick="setUETab('${c.cat}')" style="flex-shrink:0;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid ${c.cat===ueTabActivo?'var(--green)':'var(--g3)'};background:${c.cat===ueTabActivo?'var(--green)':'var(--white)'};color:${c.cat===ueTabActivo?'#fff':'var(--g5)'};">${c.cat}</button>`
+    `<button class="chip ${c.cat===ueTabActivo?'on':''}" onclick="setUETab('${c.cat}')">${c.cat}</button>`
   ).join('');
 }
 
@@ -1110,11 +708,7 @@ function renderUEMenu(){
   if(!cat) return;
   document.getElementById('ueMenuGrid').innerHTML = cat.items.map(item => {
     const qty = ueCarrito[item.id] ? ueCarrito[item.id].qty : 0;
-    return `<div onclick="addUEItem('${item.id}')" style="${item.off?'opacity:.4;':''}background:${qty>0?'#edf7f2':'var(--white)'};border:1.5px solid ${qty>0?'var(--green)':'var(--g2)'};border-radius:8px;padding:8px 7px;cursor:pointer;position:relative;">
-      ${qty>0?`<div style="position:absolute;top:4px;right:5px;background:var(--green);color:#fff;font-size:10px;font-weight:700;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;">${qty}</div>`:''}
-      <div style="font-size:11px;font-weight:600;color:var(--text);line-height:1.3;padding-right:${qty>0?'18px':'0'};">${item.n}</div>
-      <div style="font-size:12px;font-weight:700;color:var(--green);margin-top:3px;">${item.off?'Agotado':'$'+item.p.toFixed(2)}</div>
-    </div>`;
+    return `<button class="am-card ${qty?'on':''}" ${item.off?'disabled':''} onclick="addUEItem('${item.id}')"><span>${item.n}</span><span>${item.off?'Agotado':qty?qty+' en el pedido':$m(item.p)}</span></button>`;
   }).join('');
 }
 
@@ -1150,16 +744,7 @@ function renderUECarrito(){
   const cartLines = document.getElementById('ueCartLines');
   if(!lines.length){ cartEl.style.display='none'; return; }
   cartEl.style.display = 'block';
-  cartLines.innerHTML = lines.map(([id,v])=>`
-    <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--g2);">
-      <div style="display:flex;align-items:center;gap:4px;background:var(--g1);border-radius:7px;overflow:hidden;border:1px solid var(--g2);">
-        <button onclick="removeUEItem('${id}')" style="width:26px;height:26px;background:none;border:none;font-size:16px;font-weight:700;color:var(--red);cursor:pointer;">−</button>
-        <span style="font-size:14px;font-weight:700;min-width:16px;text-align:center;">${v.qty}</span>
-        <button onclick="addUEItem('${id}')" style="width:26px;height:26px;background:none;border:none;font-size:16px;font-weight:700;color:var(--green);cursor:pointer;">+</button>
-      </div>
-      <div style="flex:1;font-size:12px;font-weight:600;">${v.n}</div>
-      <div style="font-size:12px;font-weight:700;color:var(--red);">$${(v.p*v.qty).toFixed(2)}</div>
-    </div>`).join('');
+  cartLines.innerHTML = lines.map(([id,v])=>`<div class="lin"><span class="cant"><button onclick="removeUEItem('${id}')" aria-label="Quitar uno">−</button><b>${v.qty}</b><button onclick="addUEItem('${id}')" aria-label="Agregar uno">+</button></span><span class="n">${v.n}</span><span>${$m(v.p*v.qty)}</span></div>`).join('');
 }
 
 async function registrarUE(){
@@ -1192,9 +777,9 @@ async function registrarUE(){
     });
     if(!r.ok) throw new Error();
     closeUEOv();
-    toast('Pedido UE registrado ✓');
+    toast('Pedido de Uber registrado');
   }catch{
-    toast('Error al registrar — verifica conexion',true);
+    toast('No se registró. Revisa internet',true);
   }
 }
 
@@ -1213,7 +798,7 @@ async function processUEPhoto(input){
 
   const status = document.getElementById('ueStatus');
   status.style.display='block';
-  status.textContent='Leyendo ticket...';
+  status.textContent='Leyendo ticket';
 
   // Usar Tesseract.js para OCR en el navegador
   try{
@@ -1229,7 +814,7 @@ async function processUEPhoto(input){
     });
 
     const text = result.data.text;
-    status.textContent='Texto detectado — revisa los datos';
+    status.textContent='Revisa los datos';
     parseUETicket(text);
 
   }catch(e){
@@ -1396,8 +981,8 @@ function openCobro(key){
   cobroTotalBase = c.total;
 
   document.getElementById('cobroMesaLabel').textContent =
-    c.canal==='ubereats' ? 'Uber Eats · '+(c.cliente||'') : 'Mesa '+(c.mesa||'');
-  document.getElementById('cobroTotal').textContent = '$'+c.total;
+    'Cobrar '+nombreDe(c);
+  document.getElementById('cobroTotal').textContent = $m(c.total);
   document.getElementById('cobroEfectivo').value = '';
   document.getElementById('cobroPropina').value = '';
   document.getElementById('cobroCambio').style.display='none';
@@ -1415,8 +1000,8 @@ function closeCobroOv(e){
 
 function setMetodo(m){
   cobroMetodo = m;
-  document.getElementById('met_efectivo').className = 'cobro-metodo' + (m==='efectivo'?' sel':'');
-  document.getElementById('met_tarjeta').className  = 'cobro-metodo' + (m==='tarjeta'?' sel':'');
+  document.getElementById('met_efectivo').setAttribute('aria-pressed',m==='efectivo');
+  document.getElementById('met_tarjeta').setAttribute('aria-pressed',m==='tarjeta');
   document.getElementById('efectivoWrap').style.display = m==='efectivo' ? 'block' : 'none';
   if(m==='tarjeta') document.getElementById('cobroCambio').style.display='none';
 }
@@ -1424,9 +1009,7 @@ function setMetodo(m){
 function setPropina(pct){
   document.querySelectorAll('.propina-btn').forEach(function(b){
     const val = parseInt(b.getAttribute('data-val'));
-    b.style.background = val===pct ? '#1d8a4a' : '';
-    b.style.color = val===pct ? '#fff' : '';
-    b.style.borderColor = val===pct ? '#1d8a4a' : '';
+    b.setAttribute('aria-pressed',val===pct);
   });
   const propina = pct > 0 ? parseFloat((cobroTotalBase * pct / 100).toFixed(2)) : 0;
   document.getElementById('cobroPropina').value = propina > 0 ? propina : '';
@@ -1435,7 +1018,7 @@ function setPropina(pct){
 
 function clearPropinaBtn(){
   document.querySelectorAll('.propina-btn').forEach(function(b){
-    b.style.background=''; b.style.color=''; b.style.borderColor='';
+    b.setAttribute('aria-pressed',false);
   });
   updateResumen();
 }
@@ -1466,7 +1049,7 @@ function updateResumen(){
   document.getElementById('resSubtotal').textContent = '$'+sinIva.toFixed(2);
   document.getElementById('resIva').textContent = '$'+iva.toFixed(2);
   document.getElementById('resPropina').textContent = '$'+propina.toFixed(2);
-  document.getElementById('resTotalCobrar').textContent = '$'+totalCobrar.toFixed(2);
+  document.getElementById('resTotalCobrar').textContent = $m(totalCobrar);
 }
 
 async function confirmarCobro(){
@@ -1512,20 +1095,22 @@ async function confirmarCobro(){
     comandas[cobroKey].estado = 'entregado';
     document.getElementById('cobroOv').classList.remove('show');
     renderList(); updateStats();
-    toast('Cobro registrado ✓ · '+cobroMetodo+(propina>0?' · Propina $'+propina:''));
+    toast('Cobrado con '+cobroMetodo+(propina>0?', propina '+$m(propina):''));
   }catch(e){
     toast('Error al guardar cobro',true);
   }
 }
 
 // ── DELEGACIÓN DE EVENTOS — todos los botones de tarjetas ─────────────────
-document.getElementById('listWrap').addEventListener('click', function(e){
+document.querySelector('.zona').addEventListener('click', function(e){
   var btn = e.target.closest('[data-action]');
   if(!btn) return;
   var action = btn.getAttribute('data-action');
   var key    = btn.getAttribute('data-key');
   if(!key) return;
-  if(action==='estado'){
+  if(action==='ver'){sel=key;abierto=true;renderList();scrollTo(0,innerWidth<900?scrollY:0);
+  } else if(action==='volver'){abierto=false;renderDetalle();
+  } else if(action==='estado'){
     var estado = btn.getAttribute('data-estado');
     setEstado(key, estado);
   } else if(action==='edit'){
@@ -1550,7 +1135,10 @@ document.getElementById('listWrap').addEventListener('click', function(e){
 // ── INIT ──────────────────────────────────────────────────────────────────
 document.getElementById('btnEntrar').addEventListener('click', entrar);
 
-function toast(msg,err=false){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2400);}
+function toast(msg,err=false){const t=document.getElementById('toast');t.textContent=msg;t.className=err?'err':'';t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,err?4200:2600);}
+marco('caja');
+// Al volver a la caja se cierra la sesión de administración de este equipo
+sessionStorage.removeItem('rolys_admin_ok');sessionStorage.removeItem('rolys_costos');
 
 </script>
 </body>

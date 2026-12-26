@@ -2,228 +2,93 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#cc1a1a">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0A">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Roly's Mesero</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="robots" content="noindex">
+<title>Mesero Roly's</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=1">
 <style>
-:root{
-  --red:#cc1a1a;--red-dark:#a81212;--red-faint:#fff5f5;
-  --white:#fff;--off:#f8f8f8;--g1:#f2f2f2;--g2:#e8e8e8;
-  --g3:#d0d0d0;--g4:#999;--g5:#555;--text:#1c1c1c;
-  --green:#1d8a4a;--blue:#1a6fcc;--blue-faint:#f0f5ff;
-  --radius:10px;--sh:0 1px 4px rgba(0,0,0,0.09);
-}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-body{font-family:'DM Sans',sans-serif;background:var(--g1);color:var(--text);min-height:100dvh;display:flex;flex-direction:column;}
-/* SETUP */
-#setup{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px;gap:14px;text-align:center;}
-.setup-logo{height:80px;width:auto;object-fit:contain;mix-blend-mode:multiply;}
-.setup-title{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--red);letter-spacing:1px;}
-.setup-sub{font-size:13px;color:var(--g4);}
-.setup-card{background:var(--white);border-radius:16px;padding:20px;width:100%;max-width:340px;box-shadow:0 2px 12px rgba(0,0,0,0.08);text-align:left;}
-.setup-card label{font-size:11px;font-weight:700;color:var(--g4);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:5px;}
-.setup-input{width:100%;background:var(--g1);border:1.5px solid var(--g2);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:9px 11px;outline:none;margin-bottom:12px;}
-.setup-input:focus{border-color:var(--red);}
-.setup-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px;}
-.name-opt{background:var(--g1);border:1.5px solid var(--g2);border-radius:8px;padding:9px 4px;font-size:13px;font-weight:600;cursor:pointer;text-align:center;color:var(--g5);}
-.name-opt.on{background:var(--red);border-color:var(--red);color:#fff;}
-.fb-hint{font-size:11px;color:var(--g4);margin-bottom:12px;line-height:1.4;}
-.btn-entrar{width:100%;background:var(--red);border:none;color:#fff;padding:12px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;}
-/* APP */
-#app{flex:1;display:none;flex-direction:column;}
-header{background:var(--white);border-bottom:3px solid var(--red);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.08);gap:8px;}
-.hdr-logo{height:38px;width:auto;object-fit:contain;flex-shrink:0;mix-blend-mode:multiply;}
-.hdr-center{flex:1;text-align:center;}
-.hdr-mesa-lbl{font-size:10px;color:var(--g4);text-transform:uppercase;}
-.hdr-mesa{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--text);cursor:pointer;line-height:1.1;}
-.hdr-right{display:flex;align-items:center;gap:6px;}
-.conn-dot{width:8px;height:8px;border-radius:50%;background:var(--g3);}
-.conn-dot.ok{background:var(--green);}
-.conn-dot.err{background:var(--red);}
-.hdr-name{font-size:11px;color:var(--g4);font-weight:600;}
-/* TABS */
-.tabs-wrap{background:var(--white);border-bottom:1px solid var(--g2);}
-.tabs{display:flex;gap:4px;padding:7px 10px;}
-.tab{flex:1;padding:8px 4px;border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;border:1.5px solid var(--g3);background:var(--white);color:var(--g5);text-align:center;}
-.tab.active{background:var(--red);color:#fff;border-color:var(--red);}
-/* PERSONAS */
-.personas-bar{background:var(--white);border-bottom:1px solid var(--g2);padding:7px 10px;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;}
-.personas-bar::-webkit-scrollbar{display:none;}
-.persona-tab{flex-shrink:0;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--g3);background:var(--white);color:var(--g5);white-space:nowrap;}
-.persona-tab.active{background:var(--blue);color:#fff;border-color:var(--blue);}
-.btn-add-persona{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--g1);border:1.5px solid var(--g3);color:var(--g5);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
-/* MENU */
-.menu-section{padding:10px;flex:1;overflow-y:auto;}
-.section-hdr{font-family:'Bebas Neue',sans-serif;font-size:14px;color:var(--g4);letter-spacing:1.5px;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
-.section-hdr::after{content:'';flex:1;height:1px;background:var(--g2);}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:12px;}
-.card{background:var(--white);border:1.5px solid var(--g2);border-radius:var(--radius);padding:10px 9px 9px;cursor:pointer;position:relative;overflow:hidden;user-select:none;box-shadow:var(--sh);transition:all 0.1s;}
-.card:active{transform:scale(0.96);border-color:var(--red);}
-.card.sel{border-color:var(--blue);background:var(--blue-faint);}
-.card-name{font-size:12px;font-weight:700;line-height:1.3;color:var(--text);}
-.card-sub{font-size:10px;color:var(--g4);margin-top:1px;}
-.card-price{font-size:13px;font-weight:700;color:var(--red);margin-top:4px;}
-.badge{position:absolute;top:6px;right:6px;background:var(--blue);color:#fff;font-size:11px;font-weight:700;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;}
-.var-chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;}
-.vchip{font-size:10px;font-weight:600;border:1px solid var(--g3);border-radius:5px;padding:2px 5px;cursor:pointer;background:var(--g1);color:var(--g5);}
-.vchip.on{background:var(--red);color:#fff;border-color:var(--red);}
-/* Sabores electrolit */
-.sabores-wrap{margin-top:4px;display:flex;flex-wrap:wrap;gap:3px;}
-.sabor-chip{font-size:10px;font-weight:600;border:1px solid var(--g3);border-radius:5px;padding:2px 5px;cursor:pointer;background:var(--g1);color:var(--g5);}
-.sabor-chip.on{background:#6a1a8a;color:#fff;border-color:#6a1a8a;}
-/* NOTA */
-.nota-wrap{padding:0 10px 8px;}
-.nota-input{width:100%;background:var(--white);border:1.5px solid var(--g2);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:9px 11px;resize:none;outline:none;box-shadow:var(--sh);}
-.nota-input:focus{border-color:var(--red);}
-.nota-input::placeholder{color:var(--g4);}
-/* BAR */
-.cbar{position:sticky;bottom:0;background:var(--white);border-top:2px solid var(--red);padding:9px 12px;display:flex;align-items:center;gap:8px;z-index:50;box-shadow:0 -3px 10px rgba(0,0,0,0.07);}
-.cbar-total{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--red);line-height:1;}
-.cbar-items{font-size:11px;color:var(--g4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px;}
-.btn-ver{background:var(--g1);border:1.5px solid var(--g3);color:var(--g5);padding:8px 11px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;}
-.btn-enviar{background:var(--green);border:none;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;}
-.btn-nueva{background:var(--g1);border:1.5px solid var(--g3);color:var(--g5);padding:8px 10px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;}
-/* MODALES */
-.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;align-items:flex-end;}
-.ov.show{display:flex;}
-.modal{background:var(--white);border-top:3px solid var(--red);border-radius:18px 18px 0 0;width:100%;max-height:92dvh;display:flex;flex-direction:column;animation:up 0.22s ease;box-shadow:0 -6px 24px rgba(0,0,0,0.14);}
-@keyframes up{from{transform:translateY(100%);}to{transform:translateY(0);}}
-.mhdr{padding:14px 16px 11px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--g2);}
-.mhdr-title{font-family:'Bebas Neue',sans-serif;font-size:22px;}
-.mhdr-sub{font-size:11px;color:var(--g4);}
-.btn-x{background:var(--g1);border:1px solid var(--g2);color:var(--g5);border-radius:50%;width:30px;height:30px;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
-.mbody{overflow-y:auto;flex:1;padding:8px 14px;}
-.persona-section{margin-bottom:14px;}
-.persona-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding:6px 10px;background:var(--blue-faint);border-radius:8px;border-left:3px solid var(--blue);}
-.persona-hdr-name{font-size:13px;font-weight:700;color:var(--blue);}
-.persona-hdr-total{font-size:12px;font-weight:600;color:var(--blue);}
-.cline{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--g2);}
-.cline:last-child{border-bottom:none;}
-.qty-ctrl{display:flex;align-items:center;background:var(--g1);border:1.5px solid var(--g2);border-radius:8px;overflow:hidden;flex-shrink:0;}
-.qbtn{width:28px;height:28px;background:transparent;border:none;font-size:17px;font-weight:700;cursor:pointer;color:var(--red);display:flex;align-items:center;justify-content:center;}
-.qbtn:active{background:var(--g2);}
-.qnum{font-family:'Bebas Neue',sans-serif;font-size:18px;min-width:22px;text-align:center;border-left:1px solid var(--g2);border-right:1px solid var(--g2);height:28px;display:flex;align-items:center;justify-content:center;}
-.cinfo{flex:1;min-width:0;}
-.cname{font-size:13px;font-weight:600;line-height:1.3;}
-.csub{font-size:11px;color:var(--g4);}
-.ccomment-input{width:100%;margin-top:4px;background:var(--g1);border:1px solid var(--g3);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:11px;padding:4px 7px;outline:none;color:var(--text);resize:none;}
-.ccomment-input::placeholder{color:var(--g4);}
-.camt{font-size:13px;font-weight:700;color:var(--red);white-space:nowrap;flex-shrink:0;}
-.mftr{padding:11px 14px;border-top:1px solid var(--g2);display:flex;align-items:center;gap:8px;background:var(--off);}
-.mtotal{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--red);flex:1;}
-.mtotal-lbl{font-size:10px;color:var(--g4);text-transform:uppercase;}
-.btn-limpiar{background:#fff;border:1.5px solid var(--red);color:var(--red);padding:8px 11px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;}
-.btn-enviar-modal{background:var(--green);border:none;color:#fff;padding:9px 16px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;}
-.mesa-ov{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:300;display:none;align-items:center;justify-content:center;}
-.mesa-ov.show{display:flex;}
-.mesa-box{background:var(--white);border:2px solid var(--red);border-radius:16px;padding:18px;width:290px;box-shadow:0 8px 28px rgba(0,0,0,0.18);}
-.mesa-box h3{font-family:'Bebas Neue',sans-serif;font-size:19px;color:var(--red);text-align:center;margin-bottom:12px;}
-.mesa-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;}
-.mopt{background:var(--g1);border:1.5px solid var(--g3);color:var(--text);padding:9px 0;border-radius:7px;font-family:'Bebas Neue',sans-serif;font-size:20px;cursor:pointer;text-align:center;}
-.mopt.on{background:var(--red);border-color:var(--red);color:#fff;}
-.mesa-custom{display:flex;gap:7px;margin-bottom:9px;}
-.mesa-custom input{flex:1;background:var(--g1);border:1.5px solid var(--g3);border-radius:7px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:7px 10px;outline:none;}
-.btn-ok{width:100%;background:var(--red);border:none;color:#fff;padding:10px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;}
-.enviado-ov{display:none;position:fixed;inset:0;background:rgba(29,138,74,0.93);z-index:500;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;}
-.enviado-ov.show{display:flex;animation:fadeIn 0.2s;}
-@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
-.enviado-title{font-family:'Bebas Neue',sans-serif;font-size:30px;color:#fff;letter-spacing:1px;}
-.enviado-sub{font-size:15px;color:rgba(255,255,255,0.85);}
-.toast{position:fixed;bottom:82px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;padding:9px 18px;border-radius:18px;font-size:13px;font-weight:600;opacity:0;transition:all 0.22s;z-index:999;white-space:nowrap;pointer-events:none;}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
-.toast.err{background:var(--red);}
-.empty{text-align:center;padding:30px 20px;color:var(--g4);}
+body{overflow:hidden;height:100dvh}
+#app{display:none;flex-direction:column;height:100dvh;max-width:640px;margin:auto}
+.top{background:var(--ink);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.top img{width:64px;height:40px}
+.top #hdrMesa{flex:1;min-width:0;min-height:48px;border:2px solid #fff;border-radius:6px;background:none;font-size:24px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px}
+.top #hdrMesa.falta{background:var(--ama);border-color:var(--ama);color:var(--ink)}
+.sub{background:var(--ink);color:#fff;display:flex;justify-content:space-between;gap:12px;padding:0 14px 8px;font-size:16px}
+.sub button{background:none;border:0;color:#fff;font-weight:600;text-decoration:underline;min-height:36px}
+.con{background:var(--ama);color:var(--ink);font-weight:700;padding:8px 14px;text-align:center}
+.fil{display:flex;gap:8px;padding:12px 14px 0}.fil .chip{flex:1;min-height:48px;font-size:18px}
+.pers{display:flex;gap:8px;padding:10px 14px 0;overflow-x:auto;scrollbar-width:none}.pers .chip{flex:none}
+.menu{flex:1;min-height:0;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.menu>*{flex:none}
+.card{background:#fff;border:2px solid var(--line);border-radius:8px;padding:12px;width:100%;text-align:left}
+.card.sel{border-color:var(--ink)}
+.card .cab{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700;line-height:1.2}
+.card .cab>span:first-child{flex:1}.card small{color:var(--soft);font-weight:500;font-size:16px}
+button.card{min-height:62px}button.card.sel{background:var(--ink);color:#fff}button.card.sel small{color:#fff}
+button.card:disabled{opacity:1;color:var(--soft)}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:10px}
+.vs button{min-height:58px;padding:4px;border:2px solid var(--ink);border-radius:6px;background:#fff;font-size:16px;font-weight:600;line-height:1.2}
+.vs button b{display:block;font-size:18px}.vs button.on{background:var(--ink);color:#fff}
+.vs button:disabled{border-color:var(--line);color:var(--soft);opacity:1}
+.barra{background:#fff;border-top:2px solid var(--ink);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:16px}
+.barra .num{font-size:34px}.barra small{display:block;color:var(--soft);font-size:15px}.barra .btn{flex:1;min-height:60px;font-size:20px}
+#ovComanda{padding:0;align-items:stretch}
+#ovComanda .hoja{max-width:640px;max-height:none;height:100%;border-radius:0}
+#ovComanda .cuerpo{flex:1}
+.ph{font-weight:700;color:var(--soft);display:flex;justify-content:space-between;padding-top:12px}
+.lin{padding:12px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+.lin .n{font-size:18px;font-weight:600;line-height:1.2}.lin .n span{display:block;font-size:16px;font-weight:500}.lin .campo{grid-column:1/-1;min-height:44px;font-size:16px;border-color:var(--line)}
+.pf{border-top:2px solid var(--ink);padding:12px 18px calc(16px + env(safe-area-inset-bottom))}
+.pf .tot{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.pf .num{font-size:44px}
+.mesas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}.mesas button{min-height:62px;border:2px solid var(--ink);border-radius:6px;background:#fff;font-family:Anton,sans-serif;font-size:26px}.mesas button.on{background:var(--ink);color:#fff}
+#enviadoOv{position:fixed;inset:0;background:var(--ver);color:#fff;z-index:600;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}#enviadoOv.show{display:flex}#enviadoOv .tit{font-size:44px}#enviadoOv p{font-size:22px;font-weight:600}
+.entrada .chip{min-height:54px;font-size:18px;color:var(--ink)}.entrada .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.gm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
 </style>
 </head>
 <body>
-<div id="canalSelect" style="position:fixed;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;z-index:9999;text-align:center;">
-  <img style="height:80px;mix-blend-mode:multiply;" src="logo-rolys.svg" alt="Roly's">
-  <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:#cc1a1a;letter-spacing:1px;">¿Tipo de pedido?</div>
-  <button id="btnCanal_local" style="width:100%;max-width:300px;padding:16px;background:#cc1a1a;color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;">
-    🍽️ Local / Para llevar
-  </button>
-  <button id="btnCanal_ue" style="width:100%;max-width:300px;padding:16px;background:#06b;color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;">
-    🛵 Uber Eats
-  </button>
-</div>
-
-<div id="setup">
-  <img class="setup-logo" src="logo-rolys.svg" alt="Birria Roly's">
-  <div class="setup-title">App de Mesero</div>
-  <p class="setup-sub">Birria Roly's Coapa</p>
-  <div class="setup-card">
-    <label>Quien eres?</label>
-    <div class="setup-grid" id="meserosGrid"></div>
-    <label>URL de Firebase</label>
-    <input class="setup-input" id="fbUrl" type="url" placeholder="https://tu-proyecto.firebaseio.com">
-    <p class="fb-hint">La misma URL que ya tienes configurada</p>
-    <button class="btn-entrar" onclick="entrar()">Entrar</button>
-  </div>
-</div>
+<section id="canalSelect" class="entrada" style="z-index:60">
+  <img src="logo-rolys.svg" alt="Birria Roly's">
+  <h1 style="margin-bottom:18px">Tipo de pedido</h1>
+  <div class="abajo"><button class="btn" id="btnCanal_local">Local o para llevar</button><button class="btn sec" id="btnCanal_ue">Uber Eats</button></div>
+</section>
+<section id="setup" class="entrada">
+  <img src="logo-rolys.svg" alt="Birria Roly's">
+  <h1 style="margin-bottom:16px">Quién eres</h1>
+  <div class="abajo"><div class="gm" id="meserosGrid"></div>
+  <div id="fbWrap"><label class="l" for="fbUrl">Dirección de la base de datos</label><input class="campo" id="fbUrl" type="url" placeholder="https://"></div>
+  <button class="btn" onclick="entrar()">Entrar</button></div>
+</section>
 <div id="app">
-  <header>
-    <img class="hdr-logo" src="logo-rolys.svg" alt="Roly's">
-    <div class="hdr-center">
-      <div class="hdr-mesa-lbl" id="hdrCanalLbl" onclick="cambiarCanal()" style="cursor:pointer;text-decoration:underline;">Mesa</div>
-      <div class="hdr-mesa" id="hdrMesa" onclick="openMesaModal()">-- tocar --</div>
-      <div id="hdrUEBadge" style="display:none;background:#06b;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;">UE</div>
-    </div>
-    <div class="hdr-right">
-      <span class="hdr-name" id="hdrName" onclick="cambiarMesero()" style="cursor:pointer;text-decoration:underline;"></span>
-      <div class="conn-dot" id="connDot"></div>
-    </div>
-  </header>
-  <div class="tabs-wrap"><div class="tabs" id="tabs"></div></div>
-  <div class="personas-bar" id="personasBar"></div>
-  <div class="menu-section" id="menu"></div>
-  <div class="nota-wrap">
-    <textarea class="nota-input" id="nota" rows="2" placeholder="Nota general de la mesa..."></textarea>
-  </div>
-  <div class="cbar">
-    <div>
-      <div class="cbar-total" id="barTotal">$0</div>
-      <div class="cbar-items" id="barItems">Sin productos</div>
-    </div>
-    <button class="btn-ver" onclick="openComanda()">Ver</button>
-    <button class="btn-enviar" onclick="enviarComanda()">Enviar a caja</button>
-    <button class="btn-nueva" onclick="nuevaComanda()">X</button>
-  </div>
+  <div class="top"><img src="logo-rolys.svg" alt="Birria Roly's"><button id="hdrMesa" class="tit falta" onclick="openMesaModal()">Elige mesa</button></div>
+  <div class="sub"><button id="hdrCanalLbl" onclick="cambiarCanal()">Local, cambiar</button><button id="hdrName" onclick="cambiarMesero()" aria-label="Cambiar de mesero"></button></div>
+  <div class="con" id="connDot" role="status" hidden>Sin conexión. La comanda no saldrá hasta que vuelva internet.</div>
+  <div class="fil" id="tabs"></div>
+  <div class="pers" id="personasBar"></div>
+  <div class="menu" id="menu"></div>
+  <div class="barra"><span><small id="barItems">Sin productos</small><span class="num" id="barTotal">$0</span></span><button class="btn" onclick="openComanda()">Ver comanda</button></div>
 </div>
-<div class="ov" id="ovComanda" onclick="closeOv(event)">
-  <div class="modal">
-    <div class="mhdr">
-      <div><div class="mhdr-title" id="mTitle">Comanda</div><div class="mhdr-sub" id="mSub"></div></div>
-      <button class="btn-x" onclick="closeOv()">X</button>
-    </div>
-    <div class="mbody" id="mBody"></div>
-    <div class="mftr">
-      <div><div class="mtotal-lbl">Total</div><div class="mtotal" id="mTotal">$0</div></div>
-      <button class="btn-limpiar" onclick="limpiarComanda()">Limpiar</button>
-      <button class="btn-enviar-modal" onclick="enviarComanda();closeOv();">Enviar</button>
-    </div>
-  </div>
-</div>
-<div class="mesa-ov" id="ovMesa" onclick="closeMesa(event)">
-  <div class="mesa-box">
-    <h3>Cual mesa?</h3>
-    <div class="mesa-grid" id="mesaGrid"></div>
-    <div class="mesa-custom"><input id="mesaInput" type="text" placeholder="Para llevar / nombre..."></div>
-    <button class="btn-ok" onclick="setMesaCustom()">Confirmar</button>
-  </div>
-</div>
-<div class="enviado-ov" id="enviadoOv">
-  <div class="enviado-title">Comanda enviada!</div>
-  <div class="enviado-sub" id="enviadoSub"></div>
-</div>
-<div class="toast" id="toast"></div>
-<script src="menu.js"></script>
+<div class="ov" id="ovComanda"><div class="hoja">
+  <header><h2 id="mTitle">Comanda</h2><button class="cerrar" onclick="closeOv()">Agregar más</button></header>
+  <div class="cuerpo"><div id="mBody"></div>
+    <label class="l" for="nota">Nota para toda la mesa</label><textarea class="campo" id="nota" rows="2"></textarea>
+    <button class="btn txt" style="margin-top:8px;padding-left:0" onclick="limpiarComanda()">Borrar comanda</button></div>
+  <div class="pf"><div class="tot"><b id="mSub"></b><span class="num" id="mTotal">$0</span></div>
+    <button class="btn g btn-enviar-modal" onclick="enviarComanda().then(ok=>ok&&closeOv())">Enviar a caja</button></div>
+</div></div>
+<div class="ov" id="ovMesa" style="z-index:450" onclick="closeMesa(event)"><div class="hoja">
+  <header><h2 id="mesaTit">Mesa</h2><button class="cerrar" onclick="closeMesa()">Cerrar</button></header>
+  <div class="cuerpo"><div class="mesas" id="mesaGrid"></div>
+    <label class="l" for="mesaInput" id="mesaLbl">Para llevar: nombre del cliente</label><input class="campo" id="mesaInput" autocomplete="off">
+    <button class="btn g" style="margin-top:12px" onclick="setMesaCustom()">Listo</button></div>
+</div></div>
+<div id="enviadoOv" role="status"><div class="tit">Comanda enviada</div><p id="enviadoSub"></p></div>
+<div id="toast" role="status" hidden></div>
+<script src="menu.js?v=2"></script>
 <script>
-
-
-
-
 // MENU activo — se asigna según canal seleccionado
 let MENU = RM.menu.local;
 let canal='local'; // 'local' o 'ubereats'
@@ -233,15 +98,16 @@ let pedido={},lc=0,pc=1;
 let mesa=null,tab=MENU[0].cat,selV={},selSabor={};
 let meseroName='',fbUrl='',fbConnected=false;
 
-function selectName(el,name){document.querySelectorAll('.name-opt').forEach(e=>e.classList.remove('on'));el.classList.add('on');meseroName=name;}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function selectName(el,name){document.querySelectorAll('#meserosGrid .chip').forEach(e=>e.classList.remove('on'));el.classList.add('on');meseroName=name;}
 
 // ── SELECCIÓN CANAL ───────────────────────────────────────────────────────
 function pintarMeseros(){
   const g=document.getElementById('meserosGrid');
   g.innerHTML='';
   (RM.config.meseros||[]).forEach(function(n){
-    const e=document.createElement('div');
-    e.className='name-opt'+(n===meseroName?' on':'');
+    const e=document.createElement('button');
+    e.className='chip'+(n===meseroName?' on':'');
     e.textContent=n;
     e.onclick=function(){selectName(e,n);};
     g.appendChild(e);
@@ -279,7 +145,7 @@ function cambiarMesero(){
   document.getElementById('setup').style.display='flex';
 }
 function cambiarCanal(){
-  if(Object.keys(pedido).length&&!confirm('Hay una comanda sin enviar. Cambiar y borrarla?'))return;
+  if(Object.keys(pedido).length&&!confirm('Hay una comanda sin enviar. Si cambias, se borra. Continuar?'))return;
   location.reload();
 }
 function initCanalSelect(){
@@ -302,17 +168,23 @@ function initCanalSelect(){
 // En Uber Eats no hay mesa: ese espacio sirve para el codigo del pedido (opcional)
 let codigoUE='';
 function prepararUE(){
-  document.getElementById('hdrMesa').textContent='Codigo';
-  document.querySelector('#ovMesa h3').textContent='Codigo del pedido Uber';
+  pintarMesa();
+  document.getElementById('mesaTit').textContent='Pedido de Uber';
+  document.getElementById('mesaLbl').textContent='Código del pedido';
   document.getElementById('mesaGrid').style.display='none';
-  document.getElementById('mesaInput').placeholder='Ej. 9D110';
+  document.getElementById('mesaInput').placeholder='9D110';
 }
 function reiniciarMesa(){
   codigoUE='';
   const ue=canal==='ubereats';
   mesa=ue?'Uber Eats':null;
-  document.getElementById('hdrMesa').textContent=ue?'Codigo':'-- tocar --';
+  pintarMesa();
   document.getElementById('mesaInput').value='';
+}
+function pintarMesa(){
+  const ue=canal==='ubereats',b=document.getElementById('hdrMesa');
+  b.textContent=ue?(codigoUE?'Uber '+codigoUE:'Código Uber'):mesa?(/^\d+$/.test(mesa)?'Mesa '+mesa:mesa):'Elige mesa';
+  b.classList.toggle('falta',!ue&&!mesa);
 }
 const r2=n=>Math.round(n*100)/100;
 
@@ -333,7 +205,7 @@ function checkAutoLogin(){
 function entrar(){
   const url=document.getElementById('fbUrl').value.trim().replace(/\/$/,'');
   if(!meseroName){toast('Selecciona tu nombre',true);return;}
-  if(!url||!url.includes('firebaseio.com')){toast('URL de Firebase incorrecta',true);return;}
+  if(!url||!url.includes('firebaseio.com')){toast('Revisa la dirección de la base de datos',true);return;}
   fbUrl=url;
   localStorage.setItem('rolys_name',meseroName);
   localStorage.setItem('rolys_fb',fbUrl);
@@ -350,56 +222,45 @@ window.addEventListener('load', function(){
   if(n) meseroName=n;
   pintarMeseros();
   if(f) RM.leer(f).then(pintarMeseros).catch(function(){});
-  if(f) document.getElementById('fbUrl').value = f;
+  if(f){ document.getElementById('fbUrl').value = f; document.getElementById('fbWrap').hidden=true; }
 });
-function initApp(){renderTabs();renderPersonasBar();renderMenu();renderMesaGrid();updateBar();testConnection();if(fbUrl){refrescarMenu();if(!window._rm)window._rm=setInterval(refrescarMenu,15000);}}
+function initApp(){renderTabs();renderPersonasBar();renderMenu();renderMesaGrid();updateBar();testConnection();if(fbUrl){refrescarMenu();if(!window._rm)window._rm=setInterval(()=>{refrescarMenu();testConnection();},15000);}}
 async function testConnection(){
   try{const r=await fetch(`${fbUrl}/config/comision.json`);fbConnected=r.ok;}catch{fbConnected=false;}
-  document.getElementById('connDot').className='conn-dot '+(fbConnected?'ok':'err');
+  document.getElementById('connDot').hidden=fbConnected||!fbUrl;
 }
 function renderPersonasBar(){
   document.getElementById('personasBar').innerHTML=
-    personas.map(p=>`<button class="persona-tab ${p.id===activaPersona?'active':''}" onclick="setPersona('${p.id}')">${p.nombre}</button>`).join('')+
-    `<button class="btn-add-persona" onclick="addPersona()">+</button>`;
+    personas.map(p=>`<button class="chip ${p.id===activaPersona?'on':''}" onclick="setPersona('${p.id}')">${p.nombre}</button>`).join('')+
+    `<button class="chip" onclick="addPersona()">Otra persona</button>`;
 }
 function setPersona(id){activaPersona=id;renderPersonasBar();renderMenu();}
 function addPersona(){pc++;const id='p'+Date.now();personas.push({id,nombre:'Persona '+pc});activaPersona=id;renderPersonasBar();renderMenu();}
 function renderTabs(){
   document.getElementById('tabs').innerHTML=MENU.map(c=>
-    `<button class="tab ${c.cat===tab?'active':''}" onclick="setTab('${c.cat}')">${c.cat}</button>`
+    `<button class="chip ${c.cat===tab?'on':''}" onclick="setTab('${c.cat}')">${c.cat}</button>`
   ).join('');
 }
 function setTab(c){tab=c;renderTabs();renderMenu();}
 function renderMenu(){
   const cat=MENU.find(c=>c.cat===tab);if(!cat)return;
-  const vig=promosHoy();
+  const vig=promosHoy(),mios=Object.values(pedido).filter(l=>l.personaId===activaPersona);
+  const caja=document.getElementById('menu');
   const html=cat.items.map(item=>{
     const off=item.off||(item.v&&item.v.every(v=>v.off));
-    const pr=vig.find(p=>RM.incluye(p,item.id));
-    const qty=Object.values(pedido).filter(l=>l.personaId===activaPersona&&l.id===item.id).reduce((s,l)=>s+l.qty,0);
-    const sel=selVar(item);
-    let bottom='';
-    if(item.v){
-      const chips=item.v.map((v,i)=>`<span class="vchip ${i===sel?'on':''}" ${v.off?'style="text-decoration:line-through;opacity:.45"':''} onclick="event.stopPropagation();${v.off?`toast('Agotado',true)`:`setV('${item.id}',${i})`}">${v.l}</span>`).join('');
-      bottom=`<div class="var-chips">${chips}</div><div class="card-price">$${item.v[sel].p}</div>`;
-    } else if(item.sabores){
-      const selSab=selSabor[item.id]??0;
-      const chips=item.sabores.map((s,i)=>`<span class="sabor-chip ${i===selSab?'on':''}" onclick="event.stopPropagation();setSabor('${item.id}',${i})">${s}</span>`).join('');
-      bottom=`<div class="sabores-wrap">${chips}</div><div class="card-price">$${item.p}</div>`;
-    } else {
-      bottom=`<div class="card-price">$${item.p}</div>`;
-    }
-    return `<div class="card ${qty>0?'sel':''}" ${off?'style="opacity:.45;filter:grayscale(1)"':''} onclick="add('${item.id}')">
-      ${qty>0?`<div class="badge">${qty}</div>`:''}
-      <div class="card-name">${item.n}${item.s?`<br><span class="card-sub">${item.s}</span>`:''}</div>
-      ${off?'<div class="card-price">Agotado</div>':bottom}
-      ${pr&&!off?`<div style="display:inline-block;margin-top:5px;background:#EC142E;color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:2px 7px;">${RM.textoPromo(pr)}</div>`:''}
-    </div>`;
+    const pr=!off&&vig.find(p=>RM.incluye(p,item.id));
+    const L=mios.filter(l=>l.id===item.id),qty=L.reduce((s,l)=>s+l.qty,0);
+    const extra=(pr?`<span class="tag ama">${RM.textoPromo(pr)}</span>`:'')+(off?'<span class="tag gris">Agotado</span>':'');
+    const nom=`<span>${item.n}${item.s?` <small>${item.s}</small>`:''}</span>`;
+    if(off)return `<div class="card"><div class="cab">${nom}${extra}</div></div>`;
+    const v=item.v||(item.sabores?item.sabores.map(l=>({l,p:item.p})):null);
+    if(!v)return `<button class="card ${qty?'sel':''}" onclick="add('${item.id}')"><span class="cab">${nom}${extra}${qty?`<span>${qty} x</span>`:''}<span>$${item.p}</span></span></button>`;
+    return `<div class="card ${qty?'sel':''}"><div class="cab">${nom}${extra}</div><div class="vs">${v.map((x,i)=>{
+      const q=L.filter(l=>l.vLabel===x.l).reduce((s,l)=>s+l.qty,0);
+      return `<button class="${q?'on':''}" ${x.off?'disabled':''} onclick="add('${item.id}',${i})">${q?q+' x ':''}${x.l}<b>${x.off?'Agotado':'$'+x.p}</b></button>`;}).join('')}</div></div>`;
   }).join('');
-  document.getElementById('menu').innerHTML=`<div class="section-hdr">${cat.cat}</div><div class="grid">${html}</div>`;
+  if(caja._h!==html){caja._h=html;const y=caja._t===tab?caja.scrollTop:0;caja.innerHTML=html;caja.scrollTop=y;caja._t=tab;}
 }
-function setV(id,i){selV[id]=i;renderMenu();}
-function setSabor(id,i){selSabor[id]=i;renderMenu();}
 function selVar(item){
   const s=selV[item.id]??0;
   if(!item.v) return s;
@@ -407,16 +268,16 @@ function selVar(item){
   const i=item.v.findIndex(v=>!v.off);
   return i<0?0:i;
 }
-function add(itemId){
+function add(itemId,vi){
   const item=findItem(itemId);
-  if(item.off||(item.v&&item.v.every(v=>v.off))){toast(item.n+' esta agotado',true);return;}
+  if(vi!==undefined){selV[itemId]=vi;selSabor[itemId]=vi;}
+  if(item.off||(item.v&&item.v.every(v=>v.off))){toast(item.n+' está agotado',true);return;}
   let precio,vLabel;
   if(item.v){const v=item.v[selVar(item)];precio=v.p;vLabel=v.l;}
   else if(item.sabores){const s=item.sabores[selSabor[itemId]??0];precio=item.p;vLabel=s;}
   else{precio=item.p;vLabel=null;}
   const nombre=item.n+(vLabel?' '+vLabel:'');
-  // Electrolit: siempre nueva linea por sabor distinto
-  const key=item.sabores?null:Object.keys(pedido).find(k=>pedido[k].id===itemId&&pedido[k].vLabel===vLabel&&pedido[k].personaId===activaPersona);
+  const key=Object.keys(pedido).find(k=>pedido[k].id===itemId&&pedido[k].vLabel===vLabel&&pedido[k].personaId===activaPersona);
   if(key)pedido[key].qty++;
   else pedido[`l${++lc}`]={personaId:activaPersona,id:itemId,vLabel,precio,qty:1,nombre,comentario:''};
   renderMenu();updateBar();
@@ -424,42 +285,24 @@ function add(itemId){
 }
 function findItem(id){for(const c of MENU){const f=c.items.find(i=>i.id===id);if(f)return f;}}
 function calcTotal(){const x=calc();let n=0,names=[];for(const l of x.L){n+=l.qty;names.push(`${l.qty}x ${l.nombre}`);}return{t:x.t,n,names,por:x.por};}
-function updateBar(){const{t,n,names}=calcTotal();document.getElementById('barTotal').textContent=`$${t}`;document.getElementById('barItems').textContent=n>0?names.join(', '):'Sin productos';}
+function updateBar(){const{t,n}=calcTotal();document.getElementById('barTotal').textContent=`$${t}`;document.getElementById('barItems').textContent=n?n+(n===1?' producto':' productos'):'Sin productos';}
 function openComanda(){renderComanda();document.getElementById('ovComanda').classList.add('show');}
-function closeOv(e){if(e&&e.target!==e.currentTarget)return;document.getElementById('ovComanda').classList.remove('show');}
+function closeOv(){document.getElementById('ovComanda').classList.remove('show');}
 function renderComanda(){
   const{t,n,por}=calcTotal();
-  document.getElementById('mTitle').textContent=`Comanda${mesa?' - Mesa '+mesa:''}`;
-  document.getElementById('mSub').textContent=n>0?`${n} producto${n!==1?'s':''}`:'';
+  document.getElementById('mTitle').textContent=canal==='ubereats'?'Uber '+codigoUE:mesa?(/^\d+$/.test(mesa)?'Mesa '+mesa:mesa):'Comanda';
+  document.getElementById('mSub').textContent='Total';
   document.getElementById('mTotal').textContent=`$${t}`;
-  const body=document.getElementById('mBody');
-  const allLines=Object.entries(pedido);
-  if(!allLines.length){body.innerHTML='<div class="empty"><p>Agrega platillos</p></div>';return;}
-  let html='';
-  for(const persona of personas){
-    const lines=allLines.filter(([,l])=>l.personaId===persona.id);
-    if(!lines.length)continue;
-    const pTotal=r2(lines.reduce((s,[k])=>s+por[k].subtotal,0));
-    html+=`<div class="persona-section"><div class="persona-hdr"><span class="persona-hdr-name">${persona.nombre}</span><span class="persona-hdr-total">$${pTotal}</span></div>`;
-    html+=lines.map(([k,l])=>`
-      <div class="cline">
-        <div class="qty-ctrl">
-          <button class="qbtn" data-key="${k}" data-delta="-1">−</button>
-          <div class="qnum">${l.qty}</div>
-          <button class="qbtn" data-key="${k}" data-delta="1">+</button>
-        </div>
-        <div class="cinfo">
-          <div class="cname">${l.nombre}</div>
-          <div class="csub">$${l.precio} c/u${por[k].descuento>0?` <b style="color:#EC142E">promo -$${por[k].descuento}</b>`:''}</div>
-          <textarea class="ccomment-input" rows="1" placeholder="Comentario..." oninput="setComentario('${k}',this.value)">${l.comentario||''}</textarea>
-        </div>
-        <div class="camt">$${por[k].subtotal}</div>
-      </div>`).join('');
-    html+='</div>';
-  }
-  const nota=document.getElementById('nota').value.trim();
-  if(nota)html+=`<div style="margin:8px 0 2px;padding:9px;background:#fffbf0;border:1px solid #f0e0a0;border-radius:8px;font-size:12px;color:#7a5c1a;">${nota}</div>`;
-  body.innerHTML=html;
+  const todo=Object.entries(pedido),body=document.getElementById('mBody');
+  if(!todo.length){body.innerHTML='<p class="ayuda" style="padding:30px 0;text-align:center">Todavía no hay platillos.</p>';return;}
+  const con=personas.filter(p=>todo.some(([,l])=>l.personaId===p.id));
+  body.innerHTML=con.map(p=>{
+    const L=todo.filter(([,l])=>l.personaId===p.id);
+    return (con.length>1?`<div class="ph"><span>${p.nombre}</span><span>$${r2(L.reduce((s,[k])=>s+por[k].subtotal,0))}</span></div>`:'')+L.map(([k,l])=>`
+      <div class="lin"><span class="n">${l.nombre}<span>$${por[k].subtotal}${por[k].descuento>0?` <b class="tag ama">Promo -$${por[k].descuento}</b>`:''}</span></span>
+        <span class="cant"><button data-key="${k}" data-delta="-1" aria-label="Quitar uno">−</button><b>${l.qty}</b><button data-key="${k}" data-delta="1" aria-label="Agregar uno">+</button></span>
+        <input class="campo" placeholder="Indicación, ej. sin cebolla" aria-label="Indicación para ${l.nombre}" oninput="setComentario('${k}',this.value)" value="${esc(l.comentario)}"></div>`).join('');
+  }).join('');
 }
 function setComentario(k,v){if(pedido[k])pedido[k].comentario=v;}
 function chQty(k,d){pedido[k].qty+=d;if(pedido[k].qty<=0)delete pedido[k];renderComanda();renderMenu();updateBar();}
@@ -472,15 +315,7 @@ document.getElementById('mBody').addEventListener('click', function(e){
   var d = parseInt(btn.getAttribute('data-delta'));
   if(k && !isNaN(d)) chQty(k, d);
 });
-function limpiarComanda(){if(confirm('Limpiar comanda?')){pedido={};document.getElementById('nota').value='';renderComanda();renderMenu();updateBar();closeOv();}}
-function nuevaComanda(){
-  if(Object.keys(pedido).length>0&&!confirm('Borrar comanda actual?'))return;
-  idEnvio=null;
-  pedido={};lc=0;document.getElementById('nota').value='';
-  personas=[{id:'p1',nombre:'Persona 1'}];activaPersona='p1';pc=1;
-  reiniciarMesa();
-  renderPersonasBar();renderMenu();updateBar();
-}
+function limpiarComanda(){if(confirm('Borrar toda la comanda?')){idEnvio=null;pedido={};lc=0;document.getElementById('nota').value='';personas=[{id:'p1',nombre:'Persona 1'}];activaPersona='p1';pc=1;reiniciarMesa();renderPersonasBar();renderMenu();updateBar();closeOv();}}
 // Cada comanda nace con su propio id: si se reenvia, reemplaza a la misma y no se duplica
 let enviando=false, idEnvio=null;
 async function enviarComanda(){
@@ -489,7 +324,7 @@ async function enviarComanda(){
   await Promise.race([refrescarMenu(),new Promise(r=>setTimeout(r,2500))]);
   enviando=false;
   const agotado=Object.values(pedido).find(l=>{const x=precioDe(l.id,l.vLabel);return !x||x.off;});
-  if(agotado){toast('Se agoto: '+agotado.nombre+'. Quitalo de la comanda',true);return;}
+  if(agotado){toast('Se agotó: '+agotado.nombre+'. Quítalo de la comanda',true);return;}
   const{t,n,por}=calcTotal();
   if(n===0){toast('Agrega productos primero',true);return;}
   if(!mesa){toast('Selecciona mesa primero',true);openMesaModal();return;}
@@ -512,7 +347,7 @@ async function enviarComanda(){
   try{
     const r=await fetch(`${fbUrl}/comandas/${idEnvio}.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(comanda)});
     if(!r.ok)throw new Error('HTTP '+r.status);
-    document.getElementById('enviadoSub').textContent=`${canal==='ubereats'?'Uber Eats '+codigoUE:'Mesa '+mesa} - $${t}`;
+    document.getElementById('enviadoSub').textContent=`${canal==='ubereats'?'Uber '+codigoUE:/^\d+$/.test(mesa)?'Mesa '+mesa:mesa}, $${t}`;
     document.getElementById('enviadoOv').classList.add('show');
     setTimeout(()=>{
       document.getElementById('enviadoOv').classList.remove('show');
@@ -522,18 +357,19 @@ async function enviarComanda(){
       reiniciarMesa();
       renderPersonasBar();renderMenu();updateBar();
     },2000);
-  }catch(e){enviando=false;toast('No se envio. Revisa internet y vuelve a tocar Enviar',true);}
+    return true;
+  }catch(e){enviando=false;toast('No se envió. Revisa internet y vuelve a tocar Enviar',true);}
 }
 function renderMesaGrid(){
   document.getElementById('mesaGrid').innerHTML=[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>
-    `<button class="mopt ${mesa==m?'on':''}" onclick="setMesa(${m})">${m}</button>`
+    `<button class="${mesa==m?'on':''}" onclick="setMesa(${m})">${m}</button>`
   ).join('');
 }
 function openMesaModal(){renderMesaGrid();document.getElementById('ovMesa').classList.add('show');}
 function closeMesa(e){if(e&&e.target!==e.currentTarget)return;document.getElementById('ovMesa').classList.remove('show');}
-function setMesa(n){mesa=n;document.getElementById('hdrMesa').textContent='Mesa '+n;document.getElementById('mesaInput').value='';document.getElementById('ovMesa').classList.remove('show');toast('Mesa '+n+' OK');}
-function setMesaCustom(){const v=document.getElementById('mesaInput').value.trim();if(v){if(canal==='ubereats')codigoUE=v;else mesa=v;document.getElementById('hdrMesa').textContent=v;}document.getElementById('ovMesa').classList.remove('show');}
-function toast(msg,err=false){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show'+(err?' err':'');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2400);}
+function setMesa(n){mesa=n;pintarMesa();document.getElementById('mesaInput').value='';document.getElementById('ovMesa').classList.remove('show');if(document.getElementById('ovComanda').classList.contains('show'))renderComanda();}
+function setMesaCustom(){const v=document.getElementById('mesaInput').value.trim();if(v){if(canal==='ubereats')codigoUE=v;else mesa=v;pintarMesa();if(document.getElementById('ovComanda').classList.contains('show'))renderComanda();}document.getElementById('ovMesa').classList.remove('show');}
+function toast(msg,err=false){const t=document.getElementById('toast');t.textContent=msg;t.className=err?'err':'';t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,err?4000:2400);}
 initApp();
 </script>
 </body>
