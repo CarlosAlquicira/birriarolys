@@ -1,7 +1,7 @@
 // Caja: comandas en vivo, cobro, Uber, tickets y corte.
 let comandas={}; // tickets.js la usa para el ticket de corte
 const Caja=(()=>{
-let filtro='todas',ultima='',editar='',firma='',poleo=null,vistas=new Set(JSON.parse(S.get('vistas')||'[]')),primera=true,aviso=null;
+let filtro='todas',ultima='',editar='',firma='',poleo=null,vistas=new Set(JSON.parse(S.get('vistas')||S.get('seen_keys')||'[]')),primera=true,aviso=null;
 const v=$('v-caja'), esUE=c=>c.canal==='ubereats';
 const nombre=c=>esUE(c)?'Uber '+(c.codigoUE||''):/^\d+$/.test(String(c.mesa))?'Mesa '+c.mesa:String(c.mesa||'Sin mesa');
 const quien=c=>[esUE(c)?c.cliente||'Uber Eats':c.mesero,c.hora].filter(Boolean).join(', ');
@@ -36,7 +36,7 @@ function detalle(k){
   ${personas(c).map((p,pi,A)=>`${A.length>1&&p.nombre?`<p class="per">${esc(p.nombre)}</p>`:''}${(p.items||[]).map((i,ii)=>`<div class="it">${ed?`<span class="mm"><button data-q="-1" data-pi="${pi}" data-ii="${ii}" aria-label="Quitar uno de ${esc(i.nombre)}">−</button><b>${esc(i.qty)}</b><button data-q="1" data-pi="${pi}" data-ii="${ii}" aria-label="Agregar uno de ${esc(i.nombre)}">+</button></span>`:`<b>${esc(i.qty)}</b>`}<span class="n">${esc(i.nombre)}${i.comentario?`<small>${esc(i.comentario)}</small>`:''}</span><b>${pesos(i.subtotal)}</b></div>`).join('')}`).join('')}
   ${c.nota?`<p class="nota">${esc(c.nota)}</p>`:''}
   <div class="tot"><span>Total</span><span class="anton">${pesos(c.total)}</span></div>
-  ${c.cobro?`<p class="nota" style="background:#DDF0E3;margin:0 0 4px">Cobrada con ${esc(c.cobro.metodo)} a las ${esc(c.cobro.hora)}: ${pesos(c.cobro.totalCobrado)}${c.cobro.propina?', con '+pesos(c.cobro.propina)+' de propina':''}</p>`:esUE(c)?'':`<button class="btn rojo grande" data-a="cobrar">Cobrar ${pesos(c.total)}</button>`}
+  ${c.cobro?`<p class="nota" style="background:#DDF0E3;margin:0 0 4px">Cobrada con ${esc(c.cobro.metodo)} a las ${esc(c.cobro.hora)}: ${pesos(c.cobro.totalCobrado)}${c.cobro.propina?', con '+pesos(c.cobro.propina)+' de propina':''}</p><button class="btn" style="width:100%" data-a="cobrar">Corregir cobro</button>`:esUE(c)?'':`<button class="btn rojo grande" data-a="cobrar">Cobrar ${pesos(c.total)}</button>`}
   <div class="seg" role="group" aria-label="Estado">${[['pendiente','Pendiente'],['lista','Lista'],['entregado','Entregada']].map(([e,t])=>`<button data-e="${e}" aria-pressed="${c.estado===e}">${t}</button>`).join('')}</div>
   <div class="acc">${c.cobro?'':`<button class="btn" data-a="agregar">Agregar</button><button class="btn ${ed?'negro':''}" data-a="editar">${ed?'Listo':'Editar'}</button>`}${App.esCaja?'<button class="btn" data-a="imprimir">Imprimir</button>':''}<button class="btn liso" data-a="cancelar">Cancelar</button></div>
   <a class="btn volver" href="#caja" style="width:100%;margin-top:12px">Ver todas las comandas</a></div></section>`;
@@ -71,10 +71,11 @@ function agregar(k){
 }
 // ── Cobro ──
 async function cobrar(k){
+  const corrige=!!(comandas[k]||{}).cobro;
   let c;try{c=await fresca(k);}catch(e){toast(e.message,true);return;}
-  if(c.cobro){pintar();toast('Ya estaba cobrada',true);return;}
+  if(c.cobro&&!corrige){pintar();toast('Ya estaba cobrada',true);return;}
   const base=c.total;let met='efectivo';
-  abrirDlg('Cobrar '+nombre(c),`<p class="anton" style="font-size:46px">${pesos(base)}</p>
+  abrirDlg((corrige?'Corregir ':'Cobrar ')+nombre(c),`<p class="anton" style="font-size:46px">${pesos(base)}</p>
   <div class="seg" id="cM" style="margin:0"><button data-m="efectivo" aria-pressed="true">Efectivo</button><button data-m="tarjeta" aria-pressed="false">Tarjeta</button></div>
   <div><p class="leg">Propina</p><div class="chips" id="cP">${[0,10,15,20].map(x=>`<button class="chip" data-p="${x}" aria-pressed="${!x}">${x?x+'%':'Sin propina'}</button>`).join('')}</div></div>
   <div class="par"><label>Otra propina ($)<input class="campo" id="cPr" inputmode="decimal"></label><label id="cEw">Paga con ($)<input class="campo" id="cEf" inputmode="decimal"></label></div>
@@ -88,7 +89,7 @@ async function cobrar(k){
   $('cOk').onclick=intenta(async()=>{
     const x=leer(),t=RM.r2(base+x.p);if(x.mal)throw new Error('Revisa las cantidades');if(x.e&&x.e<t)throw new Error('Faltan '+pesos(t-x.e)+' para cubrir la cuenta');
     $('cOk').disabled=true;
-    try{const c=await fresca(k);if(c.cobro){cerrarDlg();pintar();throw new Error('Otro equipo ya la cobró');}if(c.total!==base){cerrarDlg();pintar();throw new Error('El total cambió. Vuelve a abrir el cobro');}
+    try{const c=await fresca(k);if(c.cobro&&!corrige){cerrarDlg();pintar();throw new Error('Otro equipo ya la cobró');}if(c.total!==base){cerrarDlg();pintar();throw new Error('El total cambió. Vuelve a abrir el cobro');}
       const sin=RM.r2(base/1.16),cobro={metodo:met,subtotal:sin,iva:RM.r2(base-sin),totalProductos:base,propina:x.p,totalCobrado:t,pagoCon:x.e,cambio:x.e?RM.r2(x.e-t):0,hora:horaTxt()};
       await App.json('/comandas/'+k,{m:'PATCH',v:{cobro,estado:'entregado'}});Object.assign(comandas[k],{cobro,estado:'entregado'});cerrarDlg();if(App.arg)location.hash='#caja';else pintar();toast('Cobro registrado, '+met+(x.p?', propina '+pesos(x.p):''));
     }finally{if($('cOk'))$('cOk').disabled=false;}});
@@ -114,13 +115,13 @@ function uber(){
 }
 window.showUEForm=(cl,co,it,tot,h)=>{if(!$('uCl'))return;$('uCl').value=cl;$('uCo').value=co;$('uHo').value=h;$('uSt').hidden=false;$('uSt').textContent=it?'El ticket dice:\n'+it+(tot?'\nTotal: $'+tot:'')+'\nMarca los productos abajo.':'No se leyeron los productos. Márcalos abajo.';};
 // ── Impresión: solo la compu de la caja ──
-async function imprimir(txt,auto){
+async function imprimir(R,auto){
   const srv=S.get('impresora');
-  if(srv)try{const r=await fetch(srv+'/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:txt}),signal:AbortSignal.timeout(6000)}),d=await r.json();if(!d.ok)throw new Error(d.error||'falló');toast('Ticket impreso');return;}
+  if(srv)try{const r=await fetch(srv+'/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TK.texto(R)}),signal:AbortSignal.timeout(8000)}),d=await r.json();if(!d.ok)throw new Error(d.error||'falló');toast('Ticket impreso');return;}
   catch(e){if(auto){toast('No salió el ticket. Revisa la impresora y toca Imprimir',true);return;}}
   if(auto)return;
   const w=open('','_blank','width=340,height=620');if(!w){toast('Permite ventanas emergentes para imprimir',true);return;}
-  w.document.write('<!DOCTYPE html><title>Ticket</title><style>body{margin:0;padding:4mm;width:80mm;font:12pt/1.35 "Courier New",monospace}pre{white-space:pre-wrap;margin:0}@page{size:80mm auto;margin:3mm}</style><pre>'+esc(txt)+'</pre>');w.document.close();setTimeout(()=>w.print(),250);
+  w.document.write(TK.html(R,'Ticket'));w.document.close();
 }
 // ── Corte ──
 function corte(){
@@ -159,7 +160,7 @@ async function poll(){
   comandas=d;
   if(nuevas.length){
     // La caja imprime lo que no haya visto, aunque se haya recargado. Los demás equipos solo avisan de lo que va llegando.
-    if(App.esCaja||!primera){aviso=nuevas[nuevas.length-1];if(App.esCaja){pitido();if(S.get('impresora'))for(const k of nuevas)await imprimir(buildTicket(d[k]),true);}}
+    if(App.esCaja||!primera){aviso=nuevas[nuevas.length-1];if(App.esCaja){pitido();if(S.get('impresora'))for(const k of nuevas)await imprimir(TK.comanda(d[k]),true);}}
     nuevas.forEach(k=>vistas.add(k));for(const k of vistas)if(!d[k])vistas.delete(k);S.set('vistas',JSON.stringify([...vistas]));
   }
   primera=false;if(f!==firma||nuevas.length){firma=f;if(App.vista==='caja')pintar();if(App.vista==='ventas'&&App.dentro)App.vistas.ventas.hoy();}
@@ -168,7 +169,7 @@ v.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const k=elegida(),a=b.dataset.a,d=b.dataset;
   if(d.f){filtro=d.f;pintar();}else if(d.e)ponEstado(k,d.e);else if(d.q)cantidad(k,+d.pi,+d.ii,+d.q);
   else if(a==='uber')uber();else if(a==='corte')corte();else if(a==='cobrar')cobrar(k);else if(a==='agregar')agregar(k);else if(a==='editar'){editar=editar===k?'':k;pintar();}
-  else if(a==='imprimir')imprimir(buildTicket(comandas[k]));else if(a==='cancelar')cancelar(k);else if(a==='ver'){const x=aviso;aviso=null;location.hash='#caja/'+encodeURIComponent(x);pintar();}
+  else if(a==='imprimir')imprimir(TK.comanda(comandas[k]));else if(a==='cancelar')cancelar(k);else if(a==='ver'){const x=aviso;aviso=null;location.hash='#caja/'+encodeURIComponent(x);pintar();}
   else if(a==='ejemplo')ejemplo().catch(()=>toast('No se pudieron cargar',true));
 });
 async function ejemplo(){

@@ -49,7 +49,10 @@ const App={
   },
   async entrar(){await Costos.entrar();this.dentro=true;S.set('quien',this.quien);try{sessionStorage.setItem(PX+'rolys_clave',this.clave);}catch(e){}},
   salir(){this.dentro=false;this.clave='';try{sessionStorage.removeItem(PX+'rolys_clave');}catch(e){}location.hash='#caja';toast('Listo, se cerró en este equipo');},
+  // El equipo que ya imprimía con la caja anterior sigue siendo la caja en la página nueva
+  heredar(){if(PRUEBA)return;const p=S.get('print_server')||'';if(S.get('es_caja')===null&&p&&!p.includes('XXX')){S.set('es_caja','1');S.set('impresora',p);}if(!this.quien)this.quien=S.get('admin_quien')||'';},
   async arrancar(){
+    this.heredar();
     $('avisoPrueba').hidden=!PRUEBA;$('dlgX').onclick=cerrarDlg;$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))cerrarDlg();});
     $('fFb').onsubmit=async e=>{e.preventDefault();const u=$('fbUrl').value.trim().replace(/\/+$/,'');if(!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)(\/[\w-]+)*$/i.test(u)){toast('Revisa la dirección. Termina en firebaseio.com',true);return;}
       try{const r=await fetch(u+'/menu.json');if(!r.ok)throw 0;}catch(x){toast('No se pudo conectar con esa dirección',true);return;}S.set('fb',u);await this.conectar(u).catch(()=>{});this.ir();};

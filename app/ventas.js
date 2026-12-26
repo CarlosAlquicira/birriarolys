@@ -20,7 +20,7 @@ function periodo(){
   const X=en(a,f);return{f,a,X,tot:sum(X),loc:sum(X.filter(r=>r[1]==='L')),ub:sum(X.filter(r=>r[1]==='U')),pre:b&&sum(en(b[0],b[1])),txt};
 }
 function hist(){
-  if(!H)return error?`<div class="tarj pad"><p><b>No se pudo leer el historial.</b> ${esc(error)}</p><br><button class="btn" data-re>Intentar de nuevo</button></div>`:VENTAS_URL?'<div class="tarj vacio">Leyendo el Sheet</div>':'<div class="tarj pad"><h2>Historial</h2><p>Falta conectar el Sheet de ventas. En cuanto se conecte, aquí salen las ventas por semana, por día y por platillo.</p></div>';
+  if(!H)return error?`<div class="tarj pad"><p><b>No se pudo leer el historial.</b> ${esc(error)}</p><br><button class="btn" data-re>Intentar de nuevo</button></div>`:VENTAS_URL?'<div class="tarj vacio">Leyendo el Sheet</div>':'<div class="tarj pad"><h2>Historial</h2><p>Falta conectar el Sheet de ventas. En cuanto se conecte, aquí salen las ventas por semana, por día y por platillo.</p><br><a class="btn" href="https://claude.ai/artifact/F8YadLVhfALv6mrN8FjeAh" target="_blank" rel="noopener">Abrir el panel de ventas</a></div>';
   if(!H.d.length)return'<div class="tarj vacio">El Sheet no tiene ventas.</div>';
   const p=periodo(),c=p.pre&&p.pre.t?(p.tot.t/p.pre.t-1)*100:null,W={},DS={},P={};
   H.d.forEach(r=>{const t=Date.parse(r[0]),w=new Date(t).getUTCDay(),k=iso(t-(w+6)%7*dia);W[k]=W[k]||{L:0,U:0};W[k][r[1]]+=r[3];DS[w]=DS[w]||{t:0,f:new Set()};DS[w].t+=r[3];DS[w].f.add(r[0]);});

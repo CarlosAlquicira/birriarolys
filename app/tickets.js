@@ -1,37 +1,5 @@
-// Tickets y lectura del ticket de Uber: el mismo código de caja.html
-function buildTicket(c){
-  const W=42;
-  const center=s=>' '.repeat(Math.max(0,Math.floor((W-s.length)/2)))+s;
-  const row=(l,r)=>{const sp=Math.max(1,W-l.length-r.length);return l.length+r.length>=W?l.slice(0,W-r.length-1)+' '+r:l+' '.repeat(sp)+r;};
-  let L=[];
-  L.push('==========================================');
-  L.push(center('BIRRIA ROLYS COAPA'));
-  L.push('==========================================');
-  L.push(`Fecha: ${c.fecha||''}  Hora: ${c.hora||''}`);
-  L.push(`Mesa: ${c.mesa}  Mesero: ${c.mesero||''}`);
-  L.push('------------------------------------------');
-  if(c.personas&&c.personas.length){
-    for(const p of c.personas){
-      if(!p.items||!p.items.length)continue;
-      L.push(`[${p.nombre}]`);
-      for(const item of p.items){
-        const nm=`${item.qty}x ${item.nombre}`;
-        const pr=`$${item.subtotal}`;
-        L.push(row(nm,pr));
-        if(item.comentario)L.push(`  > ${item.comentario}`);
-      }
-    }
-  } else if(c.items){
-    for(const item of c.items){L.push(row(`${item.qty}x ${item.nombre}`,`$${item.subtotal}`));}
-  }
-  L.push('==========================================');
-  L.push(center(`TOTAL: $${c.total}`));
-  L.push('==========================================');
-  if(c.nota){L.push('NOTA: '+c.nota);L.push('------------------------------------------');}
-  L.push('');L.push('');L.push('');
-  return L.join('\n');
-}
-
+// Corte impreso y lectura del ticket de Uber: el mismo código de caja.html
+const $m=TK.pesos;
 function buildCorteTicket(){
   const vals=Object.values(comandas);
   const f=v=>parseFloat((v||0).toFixed(2));
@@ -52,10 +20,6 @@ function buildCorteTicket(){
 
   const fecha=new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'});
   const hora=new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
-  const W=42;
-  const center=s=>' '.repeat(Math.max(0,Math.floor((W-s.length)/2)))+s;
-  const row=(l,r)=>{const sp=Math.max(1,W-l.length-r.length);return l.length+r.length>=W?l.slice(0,W-r.length-1)+' '+r:l+' '.repeat(sp)+r;};
-
   const prodMap={};
   vals.forEach(c=>{
     (c.personas||[]).forEach(p=>(p.items||[]).forEach(item=>{
@@ -70,34 +34,13 @@ function buildCorteTicket(){
     });
   });
 
-  let L=[];
-  L.push('==========================================');
-  L.push(center('BIRRIA ROLYS COAPA'));
-  L.push(center('CORTE DEL DIA'));
-  L.push('==========================================');
-  L.push('Fecha: '+fecha+'   Hora: '+hora);
-  L.push('------------------------------------------');
-  L.push('VENTAS POR CANAL:');
-  L.push(row('  Mesas / Para llevar','$'+totalMesa.toFixed(2)));
-  L.push(row('  Uber Eats ('+nUE+' pedidos)','$'+totalUE.toFixed(2)));
-  L.push('------------------------------------------');
-  L.push('FORMA DE PAGO:');
-  L.push(row('  Efectivo ('+cEfectivo.length+')','$'+efectivo.toFixed(2)));
-  L.push(row('  Tarjeta ('+cTarjeta.length+')','$'+tarjeta.toFixed(2)));
-  L.push(row('  Propinas','$'+propinas.toFixed(2)));
-  L.push('------------------------------------------');
-  L.push('PRODUCTOS VENDIDOS:');
-  Object.entries(prodMap).sort((a,b)=>b[1].qty-a[1].qty).forEach(function(entry){
-    var nombre=entry[0]; var d=entry[1];
-    var nm=('  '+d.qty+'x '+nombre).slice(0,W-8);
-    L.push(row(nm,'$'+d.total.toFixed(2)));
-  });
-  L.push('==========================================');
-  L.push(center('TOTAL VENTAS: $'+total.toFixed(2)));
-  L.push(center('TOTAL COBRADO: $'+totalCobrado.toFixed(2)));
-  L.push('==========================================');
-  L.push(''); L.push(''); L.push('');
-  return L.join('\n');
+  const R=[{c:"BIRRIA ROLY'S COAPA",t:2},{c:'CORTE DEL DÍA',t:3,n:1},{e:1},{i:fecha,d:hora},{r:'='}];
+  const f2=(i,v)=>R.push({i,d:$m(v),t:2});
+  f2('Mesas y para llevar',totalMesa);f2('Uber Eats ('+nUE+')',totalUE);R.push({r:'-'});
+  f2('Efectivo ('+cEfectivo.length+')',efectivo);f2('Tarjeta ('+cTarjeta.length+')',tarjeta);f2('Propinas',propinas);R.push({r:'-'});
+  Object.entries(prodMap).sort((a,b)=>b[1].qty-a[1].qty).forEach(([n,d])=>R.push({q:String(d.qty),i:n,d:$m(d.total),t:2}));
+  R.push({r:'='},{i:'VENDIDO',d:$m(total),t:3,td:3},{i:'COBRADO',d:$m(totalCobrado),t:3,td:3});
+  return R;
 }
 
 function parseUETicket(text){
