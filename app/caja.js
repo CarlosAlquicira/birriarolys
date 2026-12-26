@@ -159,8 +159,9 @@ async function poll(){
   const nuevas=Object.keys(d).filter(k=>!vistas.has(k)),f=JSON.stringify(d);
   comandas=d;
   if(nuevas.length){
+    // Solo se imprimen solas las comandas de local; las de apps avisan pero no gastan papel.
     // La caja imprime lo que no haya visto, aunque se haya recargado. Los demás equipos solo avisan de lo que va llegando.
-    if(App.esCaja||!primera){aviso=nuevas[nuevas.length-1];if(App.esCaja){pitido();if(S.get('impresora'))for(const k of nuevas)await imprimir(TK.comanda(d[k]),true);}}
+    if(App.esCaja||!primera){aviso=nuevas[nuevas.length-1];if(App.esCaja){pitido();if(S.get('impresora'))for(const k of nuevas)if(!esUE(d[k]))await imprimir(TK.comanda(d[k]),true);}}
     nuevas.forEach(k=>vistas.add(k));for(const k of vistas)if(!d[k])vistas.delete(k);S.set('vistas',JSON.stringify([...vistas]));
   }
   primera=false;if(f!==firma||nuevas.length){firma=f;if(App.vista==='caja')pintar();if(App.vista==='ventas'&&App.dentro)App.vistas.ventas.hoy();}

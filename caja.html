@@ -245,7 +245,7 @@ async function poll(){
     for(const key of Object.keys(data)){
       if(!lastKeys.has(key)){
         showAlerta(data[key],key);playBeep();
-        if(typeof PRINT_SERVER!=='undefined' && PRINT_SERVER && !PRINT_SERVER.includes('XXX')) printTicket(data[key]);
+        if(typeof PRINT_SERVER!=='undefined' && PRINT_SERVER && !PRINT_SERVER.includes('XXX') && data[key].canal!=='ubereats') printTicket(data[key]);
         lastKeys.add(key);
         saveSeenKeys();
       }
