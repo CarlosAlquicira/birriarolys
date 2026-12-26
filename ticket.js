@@ -1,11 +1,12 @@
 // Ticket impreso. Se arma una sola vez y sale por la impresora térmica (ESC/POS) o por la ventana del navegador.
-// Cada renglón: {i:izquierda, d:derecha, c:centrado, t:tamaño, n:negativo, r:'-'|'='}
+// Cada renglón: {i:izquierda, d:derecha, c:centrado, t:tamaño, n:negativo, f:nombre sin negritas, r:'-'|'='}
 // Tamaños: 1 normal negrita, 2 doble alto, 3 doble alto y ancho, 4 triple
 (function(w){
 const ANCHO=46;                      // letras normales que caben por renglón en papel de 80 mm
 const A={1:1,2:1,3:2,4:3};           // cuántas letras normales ocupa una letra de cada tamaño
 const E='\x1b',G='\x1d';
 const M={1:E+'!\x08',2:E+'!\x18',3:E+'!\x38',4:E+'!\x08'+G+'!\x22'};
+const FINA={1:E+'!\x00',2:E+'!\x10',3:E+'!\x30'};
 const CERO=G+'!\x00'+E+'!\x00';
 // La impresora solo entiende letras sin acento
 const plano=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'');
@@ -30,7 +31,7 @@ function escpos(R){
     const d=plano(x.d),td=x.td||Math.min(t,2),ad=A[td]*d.length,iz=plano(x.i),q=x.q?plano(x.q)+' ':'';
     const L=partir(iz,Math.floor(ANCHO/a)-q.length).map((l,k)=>(k?' '.repeat(q.length):q)+l);
     const u=L[L.length-1];
-    s+=M[t]+L.join('\n');
+    s+=x.f?E+'G\x00'+FINA[t]+L.join('\n')+E+'G\x01':M[t]+L.join('\n');
     if(d){
       const libre=ANCHO-u.length*a-ad;
       if(libre>=1)s+=CERO+M[td]+' '.repeat(Math.floor(libre/A[td]))+d;
@@ -55,7 +56,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 function html(R,titulo,grande){
   const P=grande?{1:12,2:15,3:18,4:30}:{1:11,2:11,3:12,4:15};
   const f=R.map(x=>x.r?`<hr class="${x.r==='='?'g':''}">`:x.e?'<br>':x.c!==undefined?`<p class="c" style="font-size:${P[x.t||1]}pt"><span class="${x.n?'n':''}">${esc(x.c)}</span></p>`
-    :`<p class="f" style="font-size:${P[x.t||1]}pt"><span>${x.q?esc(x.q)+' ':''}${esc(x.i)}</span>${x.d?`<b>${esc(x.d)}</b>`:''}</p>`).join('');
+    :`<p class="f" style="font-size:${P[x.t||1]}pt"><span${x.f?' style="font-weight:400"':''}>${x.q?esc(x.q)+' ':''}${esc(x.i)}</span>${x.d?`<b>${esc(x.d)}</b>`:''}</p>`).join('');
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>*{margin:0;padding:0;box-sizing:border-box}body{width:72mm;padding:2mm;font:700 12pt/1.25 Arial,sans-serif;color:#000}p{margin:.8mm 0}.c{text-align:center}.f{display:flex;justify-content:space-between;gap:3mm;align-items:baseline}.n{background:#000;color:#fff;padding:0 3mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}hr{border:0;border-top:.5mm dashed #000;margin:2mm 0}hr.g{border-top:.9mm solid #000}@media print{@page{size:80mm auto;margin:2mm}}</style></head><body>${f}<script>onload=()=>setTimeout(()=>print(),250)<\/script></body></html>`;
 }
 const pesos=n=>{const v=Math.round((Number(n)||0)*100)/100;return '$'+(Number.isInteger(v)?String(v):v.toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g,',');};
@@ -72,7 +73,7 @@ function comanda(c){
     if(k)R.push({r:'-'});
     if(p.nombre&&!(ue&&p.nombre===c.cliente)&&(G.length>1||p.nombre!=='Persona 1'))R.push({i:p.nombre.toUpperCase(),t:1});
     p.items.forEach(x=>{
-      R.push({q:String(x.qty),i:x.nombre,d:pesos(x.subtotal),t:3});
+      R.push({q:String(x.qty),i:x.nombre,d:pesos(x.subtotal),t:3,f:1});
       if(x.comentario)R.push({q:'  >',i:x.comentario,t:2});
     });
   });

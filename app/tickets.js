@@ -38,7 +38,7 @@ function buildCorteTicket(){
   const f2=(i,v)=>R.push({i,d:$m(v),t:2});
   f2('Mesas y para llevar',totalMesa);f2('Uber Eats ('+nUE+')',totalUE);R.push({r:'-'});
   f2('Efectivo ('+cEfectivo.length+')',efectivo);f2('Tarjeta ('+cTarjeta.length+')',tarjeta);f2('Propinas',propinas);R.push({r:'-'});
-  Object.entries(prodMap).sort((a,b)=>b[1].qty-a[1].qty).forEach(([n,d])=>R.push({q:String(d.qty),i:n,d:$m(d.total),t:2}));
+  Object.entries(prodMap).sort((a,b)=>b[1].qty-a[1].qty).forEach(([n,d])=>R.push({q:String(d.qty),i:n,d:$m(d.total),t:2,f:1}));
   R.push({r:'='},{i:'VENDIDO',d:$m(total),t:3,td:3},{i:'COBRADO',d:$m(totalCobrado),t:3,td:3});
   return R;
 }
