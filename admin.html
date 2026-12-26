@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin Roly's</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#EC142E;--ink:#0A0A0A;--soft:#5d5d5d;--line:#dedede;--bg:#f3f3f3;--ok:#1d8a4a;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4;padding-bottom:96px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1a6fcc;outline-offset:2px}
+header{background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+.barra{max-width:860px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.barra img{height:44px;background:#fff;border-radius:8px;padding:3px 6px}
+.barra h1{font:400 26px/1 'Bebas Neue',sans-serif;flex:1}
+.barra a{color:#fff;font-weight:600;font-size:14px}
+nav{max-width:860px;margin:auto;display:flex;padding:0 8px;overflow-x:auto}
+nav button{background:none;border:0;color:#bbb;padding:12px;font-weight:600;border-bottom:4px solid transparent;white-space:nowrap}
+nav button[aria-selected=true]{color:#fff;border-color:var(--red)}
+main{max-width:860px;margin:auto;padding:16px}
+.caja{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.pad{padding:16px}
+h2{font:400 24px/1.1 'Bebas Neue',sans-serif;margin-bottom:4px}
+.ayuda{color:var(--soft);font-size:14px;margin-bottom:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#e2e2e2;border-radius:10px;padding:4px;margin-bottom:12px}
+.seg button{border:0;background:none;padding:10px;border-radius:7px;font-weight:700}
+.seg button[aria-pressed=true]{background:#fff}
+.cat{font:400 20px/1 'Bebas Neue',sans-serif;padding:14px 16px 10px;background:#fafafa;border-bottom:1px solid var(--line)}
+.plato{padding:12px 16px;border-bottom:1px solid var(--line)}
+.plato:last-child{border:0}
+.plato.off .nom{color:#777;text-decoration:line-through}
+.fila{display:flex;align-items:center;gap:10px}
+.nom{flex:1;font-weight:600;min-width:0}
+.vars{display:grid;gap:8px;margin-top:8px}
+.var{display:flex;align-items:center;gap:10px}
+.var>span:first-child{flex:1;color:var(--soft);font-size:15px}
+.precio{display:flex;align-items:center;gap:4px;font-weight:700}
+.precio input{width:86px}
+.campo,.precio input{border:1.5px solid #b9b9b9;border-radius:8px;padding:9px 10px;background:#fff;font-size:16px;width:100%}
+.precio input{width:86px;text-align:right;font-variant-numeric:tabular-nums}
+.precio input.cambio{border-color:var(--red);background:#fff4f5}
+.neto{font-size:13px;color:var(--soft);margin-top:4px;text-align:right}
+.sw{position:relative;width:52px;height:30px;border-radius:99px;border:0;background:#9b9b9b;flex:none}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--ok)}.sw[aria-checked=true]::after{left:25px}
+.lnk{background:none;border:0;color:var(--soft);font-size:14px;text-decoration:underline;padding:8px 0}
+.btn{border:0;border-radius:10px;padding:13px 18px;font-weight:700;background:var(--red);color:#fff}
+.btn.sec{background:#fff;color:var(--ink);border:1.5px solid #b9b9b9}
+.btn:disabled{opacity:.5}
+label.l{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.dos .campo{min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid #b9b9b9;background:#fff;border-radius:8px;padding:8px 11px;font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.guardar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+.guardar .btn{flex:1;max-width:420px}.guardar .sec{flex:none}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;max-width:90vw;z-index:20}
+#toast.err{background:#a40d1f}
+.entrada{max-width:380px;margin:8vh auto;padding:20px;text-align:center}
+.entrada img{height:110px;margin-bottom:16px}
+.entrada .campo{text-align:center;margin:12px 0;font-size:20px}
+.mov{padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px}
+.mov small{display:block;color:var(--soft);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section id="entrada" class="entrada">
+  <img src="logo-rolys.svg" alt="Birria Roly's">
+  <h2 id="entTitulo">Administración</h2>
+  <p class="ayuda" id="entAyuda">Escribe tu PIN</p>
+  <form id="fPin">
+    <input class="campo" id="fbUrl" type="url" placeholder="URL de Firebase" aria-label="URL de Firebase" hidden>
+    <input class="campo" id="quien" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="name">
+    <input class="campo" id="pin" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN" autocomplete="off">
+    <button class="btn" style="width:100%">Entrar</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+<header>
+  <div class="barra"><img src="logo-rolys.svg" alt="Birria Roly's"><h1>Admin</h1><a href="https://claude.ai/artifact/F8YadLVhfALv6mrN8FjeAh" target="_blank" rel="noopener">Ventas</a><a href="caja.html">Caja</a></div>
+  <nav role="tablist">
+    <button role="tab" data-tab="menu" aria-selected="true">Menú y precios</button>
+    <button role="tab" data-tab="promos" aria-selected="false">Promociones</button>
+    <button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+    <button role="tab" data-tab="movs" aria-selected="false">Movimientos</button>
+  </nav>
+</header>
+<main>
+  <section id="t-menu">
+    <div class="seg"><button data-canal="local" aria-pressed="true">Local</button><button data-canal="uber" aria-pressed="false">Uber Eats</button></div>
+    <p class="ayuda" id="ayudaMenu"></p>
+    <div id="lista"></div>
+    <div class="caja pad">
+      <h2>Agregar platillo</h2>
+      <form id="fNuevo">
+        <label class="l" for="nNom">Nombre</label><input class="campo" id="nNom" required maxlength="60">
+        <div class="dos">
+          <div><label class="l" for="nCat">Sección</label><select class="campo" id="nCat"></select></div>
+          <div><label class="l" for="nPre" id="nPreL">Precio</label><input class="campo" id="nPre" inputmode="decimal" required></div>
+        </div>
+        <button class="btn" style="margin-top:14px">Agregar</button>
+      </form>
+    </div>
+  </section>
+  <section id="t-promos" hidden>
+    <div id="listaPromos"></div>
+    <div class="caja pad">
+      <h2>Nueva promoción</h2>
+      <p class="ayuda">Se aplica sola en mesero y caja. Si dos promos tocan el mismo platillo, cuenta la que más descuenta.</p>
+      <form id="fPromo">
+        <label class="l" for="pNom">Nombre</label><input class="campo" id="pNom" required maxlength="40" placeholder="Ej. Miércoles de ramen">
+        <div class="dos">
+          <div><label class="l" for="pTipo">Tipo</label><select class="campo" id="pTipo"><option value="2x1">2x1</option><option value="3x2">3x2</option><option value="pct">% de descuento</option><option value="monto">$ menos por pieza</option><option value="precio">Precio especial</option></select></div>
+          <div id="pValW" hidden><label class="l" for="pVal" id="pValL">Valor</label><input class="campo" id="pVal" inputmode="decimal"></div>
+        </div>
+        <label class="l">Dónde aplica</label>
+        <div class="chips" id="pCanal"><button type="button" class="chip" data-v="local" aria-pressed="true">Local</button><button type="button" class="chip" data-v="uber" aria-pressed="false">Uber Eats</button></div>
+        <label class="l">Platillos</label><div class="chips" id="pIds"></div>
+        <label class="l">Días (sin elegir, todos)</label><div class="chips" id="pDias"></div>
+        <div class="dos">
+          <div><label class="l" for="pD1">Desde el día</label><input class="campo" type="date" id="pD1"></div>
+          <div><label class="l" for="pD2">Hasta el día</label><input class="campo" type="date" id="pD2"></div>
+          <div><label class="l" for="pH1">Desde la hora</label><input class="campo" type="time" id="pH1"></div>
+          <div><label class="l" for="pH2">Hasta la hora</label><input class="campo" type="time" id="pH2"></div>
+        </div>
+        <button class="btn" style="margin-top:16px">Crear promoción</button>
+      </form>
+    </div>
+  </section>
+  <section id="t-ajustes" hidden>
+    <div class="caja pad"><h2>Meseros</h2><p class="ayuda">Un nombre por renglón. Así cada venta queda con quien la tomó.</p>
+      <textarea class="campo" id="aMes" rows="5" aria-label="Meseros"></textarea></div>
+    <div class="caja pad"><h2>Comisión de Uber</h2><p class="ayuda">Con esto se calcula lo que les queda de cada venta. Compárala con el estado de cuenta de Uber.</p>
+      <div class="fila"><input class="campo" id="aCom" inputmode="decimal" style="width:110px" aria-label="Comisión de Uber"><b>%</b></div></div>
+    <div class="caja pad"><h2>Cambiar PIN</h2><input class="campo" id="aPin" type="password" inputmode="numeric" placeholder="PIN nuevo (vacío para dejar el actual)" aria-label="PIN nuevo" autocomplete="new-password"></div>
+    <button class="btn" id="aGuardar">Guardar ajustes</button>
+  </section>
+  <section id="t-movs" hidden><div class="caja" id="listaMovs"></div></section>
+</main>
+<div class="guardar" id="barraGuardar" hidden><button class="btn sec" id="descartar">Descartar</button><button class="btn" id="guardarPrecios"></button></div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="menu.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const limpio=s=>String(s).replace(/[<>"'`\\&$]/g,'').replace(/\s+/g,' ').trim();
+const num=s=>{const n=parseFloat(String(s).replace(/[$\s]/g,'').replace(',','.'));return isFinite(n)&&n>=0?RM.r2(n):NaN;};
+const NC={local:'Local',uber:'Uber Eats'};
+let fb=(localStorage.getItem('rolys_caja_fb')||localStorage.getItem('rolys_fb')||'').replace(/\/$/,'');
+let quien=localStorage.getItem('rolys_admin_quien')||'', canal='local', cambios={}, ocupado=false;
+
+function toast(t,e){const x=$('toast');x.textContent=t;x.className=e?'err':'';x.hidden=false;clearTimeout(x._t);x._t=setTimeout(()=>x.hidden=true,3200);}
+async function huella(p){
+  const t='rolys:'+p;
+  if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+  throw new Error('Abre esta página con https');
+}
+// ── Entrada ──
+$('fbUrl').hidden=!!fb; $('quien').value=quien;
+$('fPin').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const url=fb||$('fbUrl').value.trim().replace(/\/$/,''), p=$('pin').value.trim(), n=limpio($('quien').value);
+  if(!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(url)){$('fbUrl').hidden=false;toast('Revisa la URL de Firebase',true);return;}
+  if(!n){toast('Escribe tu nombre',true);return;}
+  if(!/^\d{4,8}$/.test(p)){toast('El PIN lleva de 4 a 8 números',true);return;}
+  try{
+    const d=await RM.leer(url), h=await huella(p);
+    if(!d.config||!d.config.pin){
+      if($('fPin').dataset.nuevo!==p){$('fPin').dataset.nuevo=p;$('pin').value='';$('entAyuda').textContent='Es la primera vez. Escribe otra vez el PIN para confirmarlo.';return;}
+      await RM.guardar(url,'/config/pin',h);RM.config.pin=h;
+    }else if(d.config.pin!==h){$('pin').value='';toast('PIN incorrecto',true);return;}
+    fb=url;quien=n;localStorage.setItem('rolys_admin_quien',n);
+    if(!RM.enFirebase) await RM.guardar(fb,'/menu',RM.menu);
+    $('entrada').hidden=true;$('app').hidden=false;pintar();
+  }catch(err){toast('No se pudo entrar: '+err.message,true);}
+});
+// ── Guardar: siempre sobre lo ultimo que haya en Firebase ──
+async function cambiar(ruta,fn,movs,ok){
+  if(ocupado)return false; ocupado=true;
+  try{
+    await RM.leer(fb);
+    fn();
+    if(ruta==='menu') await RM.guardar(fb,'/menu',RM.menu);
+    if(ruta==='promos') await RM.guardar(fb,'/promos',RM.promos);
+    if(ruta==='config') await RM.guardar(fb,'/config',RM.config);
+    const L=movs().map(m=>({quien,...m}));
+    if(L.length){
+      const id=Date.now();
+      await RM.guardar(fb,'/movimientos/'+id,L.map(m=>({...m,ts:id}))).catch(()=>{});
+      const s=await RM.registrar(L,ruta==='menu');
+      toast(ok+(s?'':'. Sheets se actualiza cuando vuelva internet'));
+    }else toast(ok);
+    return true;
+  }catch(e){toast('No se guardó: '+e.message,true);await RM.leer(fb).catch(()=>{});return false;}
+  finally{ocupado=false;pintar();}
+}
+const buscar=(cn,id)=>{for(const c of RM.menu[cn]){const i=c.items.find(i=>i.id===id);if(i)return i;}};
+const neto=pub=>RM.r2(pub*(1-RM.config.comision/100));
+// ── Menu ──
+function pintarMenu(){
+  document.querySelectorAll('[data-canal]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.canal===canal));
+  const uber=canal==='uber';
+  $('ayudaMenu').textContent=uber?'Pon el precio que ve el cliente en Uber. El sistema calcula lo que les queda con '+RM.config.comision+'% de comisión. Esto no cambia tu tienda en Uber, ahí se modifica aparte.':'El interruptor sube o baja el platillo al momento en el celular del mesero.';
+  $('nPreL').textContent=uber?'Precio al cliente':'Precio';
+  $('nCat').innerHTML=RM.menu[canal].map(c=>`<option>${esc(c.cat)}</option>`).join('');
+  const campo=(id,vi,x)=>{
+    const k=canal+'|'+id+'|'+vi, val=cambios[k]??(uber?(x.pub??''):x.p);
+    return `<span class="precio">$<input inputmode="decimal" data-k="${k}" class="${k in cambios?'cambio':''}" value="${esc(val)}" placeholder="${uber?'Falta':''}" aria-label="Precio de ${esc(x.n||x.l)}"></span>`;
+  };
+  const sw=(id,vi,on,n)=>`<button class="sw" role="switch" aria-checked="${on}" data-sw="${id}" data-vi="${vi}" aria-label="${esc(n)} disponible"></button>`;
+  $('lista').innerHTML=RM.menu[canal].map(c=>`<div class="caja"><div class="cat">${esc(c.cat)}</div>${c.items.map(i=>`
+    <div class="plato ${i.off?'off':''}">
+      <div class="fila"><span class="nom">${esc(i.n)}</span>${i.v?'':campo(i.id,'',i)}${sw(i.id,'',!i.off,i.n)}</div>
+      ${uber?`<div class="neto" data-neto="${canal}|${i.id}|">Se registra $${i.p.toFixed(2)}</div>`:''}
+      ${i.v?`<div class="vars">${i.v.map((v,n)=>`<div class="var"><span>${esc(v.l)}</span>${campo(i.id,n,v)}${sw(i.id,n,!v.off,i.n+' '+v.l)}</div>`).join('')}</div>`:''}
+      <button class="lnk" data-del="${i.id}">Quitar del menú</button>
+    </div>`).join('')}</div>`).join('');
+  pintarBarra();
+}
+function pintarBarra(){const n=Object.keys(cambios).length;$('barraGuardar').hidden=!n;$('guardarPrecios').textContent='Guardar '+n+(n===1?' precio':' precios');}
+$('lista').addEventListener('input',e=>{
+  const k=e.target.dataset.k; if(!k)return;
+  const [cn,id,vi]=k.split('|'), i=buscar(cn,id), x=vi===''?i:i.v[vi], n=num(e.target.value);
+  const actual=cn==='uber'?x.pub:x.p;
+  if(n===actual) delete cambios[k]; else cambios[k]=e.target.value;
+  e.target.classList.toggle('cambio',k in cambios);
+  const t=document.querySelector(`[data-neto="${k}"]`); if(t) t.textContent=isNaN(n)?'Escribe un precio':'Se registra $'+(n===actual?x.p:neto(n)).toFixed(2);
+  pintarBarra();
+});
+$('descartar').onclick=()=>{cambios={};pintarMenu();};
+$('guardarPrecios').onclick=async()=>{
+  const L=Object.entries(cambios).map(([k,v])=>({k:k.split('|'),n:num(v)}));
+  if(L.some(x=>!(x.n>0))){toast('Hay un precio vacío o en cero',true);return;}
+  const movs=[];
+  const ok=await cambiar('menu',()=>{for(const {k:[cn,id,vi],n} of L){
+    const i=buscar(cn,id); if(!i)continue; const x=vi===''?i:i.v[vi], antes=x.p;
+    if(cn==='uber'){x.pub=n;x.p=neto(n);}else x.p=n;
+    movs.push({accion:'Cambio de precio',canal:NC[cn],producto:(i.n+' '+(vi===''?'':x.l)).trim(),antes:'$'+antes,ahora:'$'+x.p+(cn==='uber'?' (cliente $'+n+')':'')});
+  }},()=>movs,'Precios guardados');
+  if(ok){cambios={};pintarMenu();}
+};
+$('lista').addEventListener('click',async e=>{
+  const s=e.target.closest('[data-sw]'), d=e.target.closest('[data-del]');
+  if(s){const cn=canal,vi=s.dataset.vi,on=s.getAttribute('aria-checked')!=='true';let m=[];
+    await cambiar('menu',()=>{const i=buscar(cn,s.dataset.sw),x=vi===''?i:i.v[vi];if(on)delete x.off;else x.off=true;
+      m=[{accion:on?'Subió platillo':'Bajó platillo',canal:NC[cn],producto:(i.n+' '+(vi===''?'':x.l)).trim(),antes:on?'Agotado':'Disponible',ahora:on?'Disponible':'Agotado'}];},()=>m,on?'Ya aparece en mesero':'Marcado como agotado');}
+  if(d){const cn=canal,i=buscar(cn,d.dataset.del);if(!confirm('Quitar "'+i.n+'" del menú de '+NC[cn]+'? Las ventas pasadas no cambian.'))return;
+    await cambiar('menu',()=>{RM.menu[cn].forEach(c=>c.items=c.items.filter(x=>x.id!==i.id));},()=>[{accion:'Quitó platillo',canal:NC[cn],producto:i.n}],'Platillo quitado');}
+});
+document.querySelectorAll('[data-canal]').forEach(b=>b.onclick=()=>{canal=b.dataset.canal;pintarMenu();});
+$('fNuevo').addEventListener('submit',async e=>{
+  e.preventDefault();const n=limpio($('nNom').value),p=num($('nPre').value),cat=$('nCat').value,cn=canal;
+  if(!n||!(p>0)){toast('Falta nombre o precio',true);return;}
+  if(RM.menu[cn].some(c=>c.items.some(i=>i.n.toLowerCase()===n.toLowerCase()))){toast('Ya existe un platillo con ese nombre',true);return;}
+  const it={id:'n'+Date.now().toString(36),n,p:cn==='uber'?neto(p):p}; if(cn==='uber')it.pub=p;
+  if(await cambiar('menu',()=>{(RM.menu[cn].find(c=>c.cat===cat)||RM.menu[cn][0]).items.push(it);},()=>[{accion:'Agregó platillo',canal:NC[cn],producto:n,ahora:'$'+it.p}],'Platillo agregado'))$('fNuevo').reset();
+});
+// ── Promos ──
+const presion=(w)=>[...w.querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.v);
+['pCanal','pIds','pDias'].forEach(i=>$(i).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');if(i==='pCanal')chipsPromo();}));
+$('pDias').innerHTML=[1,2,3,4,5,6,0].filter(d=>d!==2).map(d=>`<button type="button" class="chip" data-v="${d}" aria-pressed="false">${RM.DIAS[d]}</button>`).join('');
+function chipsPromo(){
+  const ya=new Set(presion($('pIds'))), cs=presion($('pCanal'));
+  $('pIds').innerHTML=`<button type="button" class="chip" data-v="*" aria-pressed="${ya.has('*')}">Todo el menú</button>`+cs.flatMap(cn=>RM.menu[cn].flatMap(c=>c.items.map(i=>`<button type="button" class="chip" data-v="${i.id}" aria-pressed="${ya.has(i.id)}">${esc(i.n)}${cs.length>1?(cn==='uber'?' (Uber)':' (Local)'):''}</button>`))).join('');
+}
+$('pTipo').onchange=()=>{const t=$('pTipo').value;$('pValW').hidden=t==='2x1'||t==='3x2';$('pValL').textContent=t==='pct'?'Porcentaje':t==='monto'?'Pesos menos':'Precio con promo';};
+$('fPromo').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const t=$('pTipo').value,v=num($('pVal').value),ids=presion($('pIds')),cs=presion($('pCanal')),n=limpio($('pNom').value),nxm=t==='2x1'||t==='3x2';
+  if(!n)return toast('Ponle nombre',true);
+  if(!cs.length)return toast('Elige dónde aplica',true);
+  if(!ids.length)return toast('Elige los platillos',true);
+  if(!nxm&&!(v>0))return toast('Falta el valor de la promoción',true);
+  if(t==='pct'&&v>100)return toast('El porcentaje no puede pasar de 100',true);
+  if($('pD1').value&&$('pD2').value&&$('pD2').value<$('pD1').value)return toast('La fecha final va antes que la inicial',true);
+  if($('pH1').value&&$('pH2').value&&$('pH2').value<=$('pH1').value)return toast('La hora final va antes que la inicial',true);
+  const p={id:'p'+Date.now().toString(36),nombre:n,activa:true,canal:cs.length>1?'ambos':cs[0],tipo:nxm?'nxm':t,todo:ids.includes('*'),ids:ids.filter(x=>x!=='*'),
+    dias:presion($('pDias')).map(Number),desde:$('pD1').value,hasta:$('pD2').value,hdesde:$('pH1').value,hhasta:$('pH2').value};
+  if(nxm){p.lleva=+t[0];p.paga=+t[2];}else p.valor=v;
+  if(await cambiar('promos',()=>{RM.promos[p.id]=p;},()=>[{accion:'Creó promoción',canal:p.canal==='ambos'?'Ambos':NC[p.canal],producto:n,ahora:RM.textoPromo(p)}],'Promoción creada')){
+    $('fPromo').reset();$('pTipo').onchange();document.querySelectorAll('#pIds .chip,#pDias .chip').forEach(b=>b.setAttribute('aria-pressed',false));}
+});
+function pintarPromos(){
+  chipsPromo();
+  const L=Object.values(RM.promos), nom=id=>(buscar('local',id)||buscar('uber',id)||{n:'Platillo quitado'}).n;
+  $('listaPromos').innerHTML=L.length?`<div class="caja"><div class="cat">Promociones guardadas</div>${L.map(p=>{
+    const cu=[(p.dias||[]).map(d=>RM.DIAS[d]).join(', '),p.hdesde||p.hhasta?(p.hdesde||'apertura')+' a '+(p.hhasta||'cierre'):'',p.desde?'desde '+p.desde:'',p.hasta?'hasta '+p.hasta:''].filter(Boolean).join(', ');
+    const ahora=['local','uber'].some(c=>RM.vigente(p,c));
+    return `<div class="plato"><div class="fila"><span class="nom">${esc(p.nombre)}: ${esc(RM.textoPromo(p))}</span><button class="sw" role="switch" aria-checked="${!!p.activa}" data-pr="${p.id}" aria-label="${esc(p.nombre)} activa"></button></div>
+    <p class="ayuda" style="margin:4px 0 0">${ahora?'<b style="color:var(--ok)">Aplicando ahora.</b> ':p.activa?'Activa, fuera de horario. ':'Apagada. '}${p.canal==='ambos'?'Local y Uber':NC[p.canal]}. ${p.todo?'Todo el menú':esc((p.ids||[]).map(nom).join(', '))}${cu?'. '+esc(cu):''}</p><button class="lnk" data-prdel="${p.id}">Borrar</button></div>`;}).join('')}</div>`:'';
+}
+$('listaPromos').addEventListener('click',async e=>{
+  const s=e.target.closest('[data-pr]'),d=e.target.closest('[data-prdel]');const id=s?s.dataset.pr:d&&d.dataset.prdel;if(!id)return;const p=RM.promos[id];
+  if(s){const on=!p.activa;await cambiar('promos',()=>{RM.promos[id].activa=on;},()=>[{accion:on?'Encendió promoción':'Apagó promoción',producto:p.nombre}],on?'Promoción encendida':'Promoción apagada');}
+  else if(confirm('Borrar la promoción "'+p.nombre+'"?'))await cambiar('promos',()=>{delete RM.promos[id];},()=>[{accion:'Borró promoción',producto:p.nombre}],'Promoción borrada');
+});
+// ── Ajustes ──
+$('aGuardar').onclick=async()=>{
+  const mes=$('aMes').value.split('\n').map(limpio).filter(Boolean),com=num($('aCom').value),pin=$('aPin').value.trim();
+  if(!mes.length)return toast('Deja al menos un mesero',true);
+  if(!(com>=0&&com<100))return toast('Revisa la comisión',true);
+  if(pin&&!/^\d{4,8}$/.test(pin))return toast('El PIN lleva de 4 a 8 números',true);
+  const h=pin?await huella(pin):null,m=[];
+  await cambiar('config',()=>{
+    if(RM.config.comision!==com)m.push({accion:'Cambió comisión de Uber',antes:RM.config.comision+'%',ahora:com+'%'});
+    if(JSON.stringify(RM.config.meseros)!==JSON.stringify(mes))m.push({accion:'Cambió meseros',antes:RM.config.meseros.join(', '),ahora:mes.join(', ')});
+    if(h)m.push({accion:'Cambió el PIN'});
+    RM.config.meseros=mes;RM.config.comision=com;if(h)RM.config.pin=h;
+  },()=>m,'Ajustes guardados');$('aPin').value='';
+};
+async function pintarMovs(){
+  $('listaMovs').innerHTML='<p class="pad ayuda">Cargando</p>';
+  try{const r=await fetch(fb+'/movimientos.json');if(!r.ok)throw new Error('HTTP '+r.status);
+    const L=Object.values(await r.json()||{}).flat().sort((a,b)=>b.ts-a.ts).slice(0,100);
+    $('listaMovs').innerHTML=L.length?L.map(m=>`<div class="mov"><b>${esc(m.accion)}</b> ${esc(m.producto||'')}${m.antes||m.ahora?`: ${esc(m.antes||'')}${m.antes&&m.ahora?' a ':''}${esc(m.ahora||'')}`:''}<small>${new Date(m.ts).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})}, ${esc(m.quien)}${m.canal?', '+esc(m.canal):''}</small></div>`).join(''):'<p class="pad ayuda" style="margin:0">Aquí aparece cada cambio de precio, platillo o promoción.</p>';
+  }catch(e){$('listaMovs').innerHTML='<p class="pad">No se pudieron cargar los movimientos.</p>';}
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-tab]').forEach(x=>{x.setAttribute('aria-selected',x===b);$('t-'+x.dataset.tab).hidden=x!==b;});
+  if(b.dataset.tab==='movs')pintarMovs();
+});
+function pintar(){pintarMenu();pintarPromos();$('aMes').value=(RM.config.meseros||[]).join('\n');$('aCom').value=RM.config.comision;}
+</script>
+</body>
+</html>
