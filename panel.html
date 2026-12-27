@@ -10,27 +10,101 @@
 <link rel="icon" href="logo-rolys.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app/app.css?v=6">
-<style>
-:root{--color-fg:#0A0A0A;--color-fg-muted:#595959;--cds-text-secondary:#595959;--color-bg:#F1F1F1;--color-panel:#fff;--color-border-line:#DCDCDC;--color-ok:#157A3E;--color-bad:#B80E22;--cds-chart-grid:#E4E4E4;--cds-radius:8px;--cds-font-size-body:16px;--cds-font-size-caption:14px;--cds-font-size-heading:19px;--font-anthropic-sans:Barlow,system-ui,sans-serif}
-#barra{position:sticky;top:0;z-index:20;background:var(--negro);color:#fff;display:flex;align-items:center;gap:8px 16px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
-#barra a,#barra button{color:#fff;background:none;border:0;padding:0 4px;min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline;text-underline-offset:4px}
-#estado{flex:1;text-align:right;color:#C9C9C9;font-size:15px}
-main{margin:0 auto;padding-top:20px}
-main .rl{gap:28px}
-@media(max-width:560px){main{padding:14px 12px 32px}}
-</style>
+<link rel="stylesheet" href="app/app.css?v=6"><link rel="stylesheet" href="app/panel.css?v=1">
 </head>
 <body>
-<header id="barra"><a href="./#ventas">Volver a caja</a><p id="estado" role="status"></p><button id="act" type="button" hidden>Actualizar</button></header>
+<nav id="lado" aria-label="Secciones" hidden>
+  <img src="logo-rolys.svg" alt="Birria Roly's">
+  <a href="#resumen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9"/></svg>Resumen</a>
+  <a href="#dinero"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M16 7H10a2.5 2.5 0 0 0 0 5h4a2.5 2.5 0 0 1 0 5H8"/></svg>Dinero</a>
+  <a href="#ventas"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-7M21 20H2"/></svg>Ventas</a>
+  <a href="#platillos"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18a9 9 0 0 1-18 0zM8 8V4M12 8V3M16 8V4"/></svg>Platillos</a>
+  <a href="#uber"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>Uber</a>
+  <a href="#precios"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01"/></svg>Precios</a>
+  <a href="./#ventas" class="fuera">Volver a caja</a>
+</nav>
+<div id="lona">
 <main>
   <section id="entrada" class="entrada" hidden>
     <img src="logo-rolys.svg" alt="Birria Roly's"><h1>Panel</h1>
     <p>Escribe la clave de Costos.</p>
-    <form id="fIn"><label>Clave<input class="campo" id="clave" type="password" autocomplete="current-password" required></label><button class="btn rojo" id="bIn">Entrar</button><p id="eIn" role="alert" style="color:var(--tinta-roja);font-weight:600"></p></form>
+    <form id="fIn"><label>Tu nombre<input class="campo" id="quien" autocomplete="name" required></label><label>Clave<input class="campo" id="clave" type="password" autocomplete="current-password" required></label><button class="btn rojo" id="bIn">Entrar</button><p id="eIn" role="alert" class="mal" style="font-weight:600"></p></form>
+    <a class="lnk" href="./">Volver a caja</a>
   </section>
-  <div id="panel" hidden></div>
+  <header id="cab" hidden><h1 id="tit"></h1><p id="estado" role="status"></p><button class="btn" id="act" type="button">Actualizar</button><a class="btn solocel" href="./#ventas">Caja</a></header>
+
+  <section id="v-resumen" hidden><div class="rl">
+    <div class="res" id="tarjetas"></div>
+    <div><section class="rl-sec" id="recomendaciones">
+    <div class="pt"><h2>Qué hacer</h2><button type="button" class="lnk" id="masRec" hidden></button></div>
+    <div class="rl-rec" data-draw="recs"></div>
+  </section>
+<p class="rl-m">Salen de sus números y cambian con cada corte. Los montos son estimados de 4 semanas, no una promesa.</p></div>
+    <div class="rl-2"><div class="rl-c" id="leer"><h2>Qué está pasando</h2><ul class="rl-lec" style="margin-top:14px" data-draw="lectura"></ul></div><div class="rl-c" id="puente"><h2>Por qué se movió la venta</h2><p class="rl-m" style="margin:4px 0 14px">De las 4 semanas previas a las últimas 4.</p><div class="rl-br" data-draw="puente"></div></div></div>
+  </div></section>
+
+  <section id="v-dinero" hidden></section>
+
+  <section id="v-ventas" hidden><div class="rl">
+    <div class="chips" role="group" aria-label="Qué ver" id="subV"><button class="chip" data-sub="avance">Avance</button><button class="chip" data-sub="tickets">Pedidos y ticket</button><button class="chip" data-sub="cuando">Días y horas</button><button class="chip" data-sub="historial">Historial</button></div>
+    <div data-subde="avance"><section class="rl-sec" id="avance" aria-label="Avance">
+    <div><p class="rl-m" style="margin-top:4px">La barra es lo vendido contra lo que cerró el periodo anterior. La marca amarilla es el pace de cierre.</p></div>
+    <div class="rl-av">
+    <div class="rl-c" id="av-dia"><h3>Último día</h3><p class="rl-m"><span data-draw="v-dia-fechas">—</span></p><span class="rl-n" data-draw="v-dia-venta">—</span><p><b data-draw="v-dia-cambio">—</b> contra <span data-draw="v-dia-antes">—</span></p><p class="rl-m">Mismo día de la semana pasada, <span data-draw="v-dia-previas">—</span></p></div>
+    <div class="rl-c" id="av-semana"><h3>Semana, de lunes a domingo</h3><p class="rl-m"><span data-draw="v-semana-fechas">—</span></p><span class="rl-n" data-draw="v-semana-venta">—</span><p><b data-draw="v-semana-cambio">—</b> contra <span data-draw="v-semana-antes">—</span></p><p class="rl-m">Mismo avance, <span data-draw="v-semana-previas">—</span></p><div class="rl-pr" data-draw="v-semana-barra"></div><p class="rl-pace">Pace de cierre: <b data-draw="v-semana-cierre">—</b></p><p><b data-draw="v-semana-cierrecam">—</b> contra <span data-draw="v-semana-cierreant">—</span></p><p class="rl-m">Lo que cerró la semana pasada</p></div>
+    <div class="rl-c" id="av-mes"><h3>Mes</h3><p class="rl-m"><span data-draw="v-mes-fechas">—</span></p><span class="rl-n" data-draw="v-mes-venta">—</span><p><b data-draw="v-mes-cambio">—</b> contra <span data-draw="v-mes-antes">—</span></p><p class="rl-m">Mismo avance, <span data-draw="v-mes-previas">—</span></p><div class="rl-pr" data-draw="v-mes-barra"></div><p class="rl-pace">Pace de cierre: <b data-draw="v-mes-cierre">—</b></p><p><b data-draw="v-mes-cierrecam">—</b> contra <span data-draw="v-mes-cierreant">—</span></p><p class="rl-m">Lo que cerró el mes pasado</p></div>
+    <div class="rl-c" id="av-anio"><h3>Año</h3><p class="rl-m"><span data-draw="v-anio-fechas">—</span></p><span class="rl-n" data-draw="v-anio-venta">—</span><p><b data-draw="v-anio-cambio">—</b> contra <span data-draw="v-anio-antes">—</span></p><p class="rl-m">Mismo avance, <span data-draw="v-anio-previas">—</span></p><div class="rl-pr" data-draw="v-anio-barra"></div><p class="rl-pace">Pace de cierre: <b data-draw="v-anio-cierre">—</b></p><p><b data-draw="v-anio-cierrecam">—</b> contra <span data-draw="v-anio-cierreant">—</span></p><p class="rl-m">Lo que cerró el año pasado</p></div>
+    </div>
+    <p class="rl-m">El pace suma lo vendido más lo que falta del periodo, con el promedio de cada día de la semana en las últimas 8 semanas. Los días cerrados cuentan como cero.</p>
+  </section></div>
+    <div data-subde="tickets"><section class="rl-sec" id="tickets">
+    <h2>Pedidos y ticket promedio</h2>
+    <div class="rl-k">
+      <div class="rl-c" id="c-pedidos"><h3>Mesas y para llevar</h3><span class="rl-n" data-draw="p-l">—</span><p><b data-draw="p-lc">—</b> contra <span data-draw="p-la">—</span></p></div>
+      <div class="rl-c" id="c-tm"><h3>Ticket en local</h3><span class="rl-n" data-draw="t-l">—</span><p><b data-draw="t-lc">—</b> contra <span data-draw="t-la">—</span></p></div>
+      <div class="rl-c" id="c-pu"><h3>Pedidos de Uber</h3><span class="rl-n" data-draw="p-u">—</span><p><b data-draw="p-uc">—</b> contra <span data-draw="p-ua">—</span></p></div>
+      <div class="rl-c" id="c-tu"><h3>Ticket en Uber, lo que depositan</h3><span class="rl-n" data-draw="t-u">—</span><p><b data-draw="t-uc">—</b> contra <span data-draw="t-ua">—</span></p></div>
+    </div>
+    <div class="rl-2">
+      <div class="rl-c" id="ticketsem"><h3>Ticket promedio por semana</h3><p class="rl-l"><span><i style="background:var(--mesa)"></i>Local</span><span><i style="background:var(--uber)"></i>Uber Eats</span></p><div class="rl-g" style="min-height:230px" data-draw="ticketsem"></div></div>
+      <div class="rl-c" id="rangos"><h3>De cuánto son los pedidos</h3><p class="rl-l"><span><i style="background:var(--mesa)"></i>Local</span><span><i style="background:var(--uber)"></i>Uber Eats</span></p><div class="rl-g" data-draw="rangos"></div></div>
+    </div>
+  </section></div>
+    <div data-subde="cuando"><section class="rl-sec" id="cuando">
+    <h2>Cuándo se vende</h2>
+    <div class="rl-c" id="semanas"><h3>Ventas por semana</h3><p class="rl-l"><span><i style="background:var(--mesa)"></i>Local</span><span><i style="background:var(--uber)"></i>Uber Eats</span></p><div class="rl-g" style="min-height:270px" data-draw="semanas"></div></div>
+    <div class="rl-2">
+      <div class="rl-c" id="calendario"><h3>Día por día, 12 semanas</h3><p class="rl-m">Más rojo, más venta. En miles de pesos.</p><div class="rl-g" data-draw="calendario"></div></div>
+      <div class="rl-c" id="dias"><h3>Venta promedio por día</h3><p class="rl-m">Solo días con ventas, desde junio.</p><div class="rl-g" data-draw="dias"></div></div>
+    </div>
+    <div class="rl-c" id="horas"><h3>A qué hora llega la gente al local</h3><p class="rl-m">Mesas y para llevar de las últimas 12 semanas. Los pedidos de Uber no entran, porque se capturan juntos al final del día. Sus horas reales están en Uber.</p><p class="rl-l"><span><i style="background:var(--mesa)"></i>Entre semana</span><span><i style="background:var(--uber)"></i>Sábado y domingo</span></p><div class="rl-g" data-draw="horas"></div></div>
+  </section></div>
+    <div data-subde="historial" class="rl-sec"><section class="rl-c" id="historial">
+    <h2>Historial desde abril de 2022</h2>
+    <p style="margin-top:8px">En 2026 van <b data-draw="a-hoy">—</b> en ventas. A la misma fecha de 2025 iban <b data-draw="a-antes">—</b>, un cambio de <b data-draw="a-cam">—</b>. En órdenes el cambio es de <b data-draw="a-ord">—</b>.</p>
+    <p class="rl-l"><span><i style="background:var(--mesa)"></i>Local</span><span><i style="background:var(--uber)"></i>Uber y apps</span></p>
+    <div class="rl-g" data-draw="meses"></div>
+    <table class="rl-tb"-key="anio"><thead><tr><th>Año</th><th>Ventas</th><th>Órdenes</th><th>Ticket</th><th>Apps</th></tr></thead><tbody data-draw="anios"></tbody></table>
+    <p class="rl-m" style="margin-top:12px">Hasta mayo de 2026 viene de Wansoft y desde junio de su propio registro. Wansoft separó las apps desde febrero de 2023. Las ventas de apps son lo que depositó Uber desde julio de 2023. Antes no hay dato de depósitos y van sin la comisión que se usaba, así que contra esos años las órdenes comparan mejor que los pesos. Del 25 al 31 de mayo de 2026 no hay número de órdenes.</p>
+  </section><section class="rl-c" id="revisar">
+    <h2>Por revisar en el registro</h2>
+    <p style="margin-top:8px">Hay <b data-draw="k-rep">—</b> comandas idénticas a otra del mismo minuto, por <b data-draw="k-repm">—</b>. Algunas pueden ser pedidos iguales de verdad. Aquí sí están sumadas, para que cuadre con el Sheet.</p>
+  </section></div>
+  </div></section>
+
+  <section id="v-platillos" hidden><div class="rl"><section class="rl-sec" id="platillos">
+    <div class="rl-2">
+      <div class="rl-c" id="top"><h3>Los que más dejan en venta</h3><p class="rl-m">Últimas 4 semanas. El porcentaje compara las piezas contra las 4 previas.</p><p class="rl-l"><span><i style="background:var(--mesa)"></i>Local</span><span><i style="background:var(--uber)"></i>Uber Eats</span></p><div class="rl-g" data-draw="top"></div></div>
+      <div class="rl-c" id="menos"><h3>Los menos vendidos</h3><p class="rl-m">Piezas en 8 semanas, solo comida que está en el menú.</p><div class="rl-g" data-draw="menos"></div></div>
+    </div>
+    <div class="rl-c" id="ganancia"><h3>Lo que de verdad deja cada platillo</h3><p class="rl-m">Ganancia en 4 semanas, ya sin insumos, empaque, merma ni lo que descuenta Uber. No descuenta renta, sueldos, luz ni gas. Las recetas de los combos son aproximadas.</p><div class="rl-g" data-draw="ganancia"></div></div>
+  </section></div></section>
+  <section id="v-uber" hidden><div class="rl"></div></section>
+  <section id="v-precios" hidden><div class="rl"></div></section>
 </main>
-<script src="app/config.js?v=3"></script><script src="app/menu.js?v=3"></script><script src="app/panel.js?v=1"></script>
+</div>
+<dialog id="dlg" aria-labelledby="dlgT"><div class="dcab"><h2 id="dlgT"></h2><button type="button" class="btn liso" id="dlgX">Cerrar</button></div><div id="dlgC"></div></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="app/config.js?v=3"></script><script src="app/menu.js?v=3"></script><script src="app/panel-datos.js?v=1"></script><script src="app/panel.js?v=2"></script>
 </body>
 </html>

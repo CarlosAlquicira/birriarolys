@@ -66,7 +66,7 @@ function registrar(){
   <div><p class="leg">Cómo se pagó</p><div class="chips">${['Efectivo','Tarjeta','Transferencia'].map(c=>chip('pago',c,pago)).join('')}</div></div>
   <div><p class="leg">Quién puso el dinero</p><div class="chips">${['Caja','Carlos','Chucho'].map(c=>chip('puso',c,puso)).join('')}</div></div>
   <details ${e&&e.ins?'open':''}><summary>Anotar cantidad para revisar recetas</summary><div class="par"><label>Insumo<select class="campo" id="gI"><option value="">Ninguno</option>${I.map(i=>`<option value="${esc(i.id)}" ${e&&e.ins===i.id?'selected':''}>${esc(i.n)}, ${esc(i.u)}</option>`).join('')}</select></label><label>Cantidad<input class="campo" id="gC" inputmode="decimal" value="${e&&e.cant?e.cant:''}" placeholder="Ej. 10"></label></div></details>
-  <button class="btn rojo grande">${e?'Guardar cambios':'Guardar y seguir'}</button>${e?`<div class="acc" style="margin:0"><button type="button" class="btn" data-g="no">Cancelar</button><button type="button" class="btn liso" data-bo="${esc(e.id)}">Borrar</button></div>`:'<p class="gris">Si no tienes los tickets, anota el total de la semana o del mes. Renta, sueldos, luz, gas y gasolina van en Fijos.</p>'}</form>
+  <button class="btn rojo grande">${e?'Guardar cambios':'Guardar y seguir'}</button>${e?`<div class="acc" style="margin:0"><button type="button" class="btn" data-g="no">Cancelar</button><button type="button" class="btn liso" data-bo="${esc(e.id)}">Borrar</button></div>`:'<p class="gris">Si no tienes los tickets, anota el total de la semana o del mes. Renta, sueldos, luz, gas y gasolina van en el panel, en Dinero.</p>'}</form>
   ${ult.length&&!e?`<div class="tarj"><h2 style="padding:16px 18px 0">Últimos registros</h2>${ult.map(fila).join('')}</div>`:''}`;
 }
 function compras(){
@@ -74,31 +74,7 @@ function compras(){
   return elMes()+(L.length?`<div class="tarj pad"><h2>${pesos(T)}</h2><p class="gris">${L.length} registros. Comida y empaque: ${pesos(cuentas(mes).comidaR)}.</p>${Object.entries(C).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<div class="bar"><div><span>${esc(c)}</span><span>${pesos(n)}</span></div><div><i style="width:${n/T*100}%;background:var(--marca)"></i></div></div>`).join('')}</div>
   <div class="tarj pad"><div class="fila"><span class="crece"><b>Ya están todas las compras de este mes</b><span class="gris" style="display:block">Al marcar Sí, el resultado usa lo que de verdad gastaron y no el estimado de las recetas.</span></span><button class="disp" role="switch" style="flex:0 0 72px" aria-checked="${x.ok}" data-g="ok" aria-label="Compras completas">${x.ok?'Sí':'No'}</button></div></div><div class="tarj">${L.map(fila).join('')}</div>`:`<div class="tarj vacio">No hay compras en ${nomMes(mes)}.</div>`);
 }
-function fijos(){
-  const F=todos('fijo'),t=F.filter(f=>activo(f,hoy().slice(0,7))).reduce((a,f)=>a+alMes(f),0);
-  return`<div class="tarj pad"><p>Gastos fijos al mes</p><p class="anton" style="font-size:36px">${redondo(t)}</p></div>
-  <div class="tarj">${F.sort((a,b)=>alMes(b)-alMes(a)).map(f=>`<button class="gfi" data-fi="${esc(f.id)}"><span><b>${esc(f.n)}</b><small>${esc(f.hasta?'Terminó en '+nomMes(f.hasta):f.desde?'Desde '+nomMes(f.desde):'Todos los meses')}</small></span><span style="text-align:right"><b>${pesos(f.m)}</b><small>${PERI[f.per][0]}</small></span></button>`).join('')||'<p class="vacio">Aún no hay gastos fijos.</p>'}</div><button class="btn rojo" data-fi="">Agregar gasto fijo</button>`;
-}
-function dlgFijo(id){
-  const f=todos('fijo').find(x=>x.id===id)||{n:'',m:'',per:'mes',desde:'',hasta:''};
-  abrirDlg(id?'Corregir gasto fijo':'Gasto fijo',`<form class="form" id="fFi"><label>Qué es<input class="campo" id="fn" maxlength="60" value="${esc(f.n)}" placeholder="Ej. Renta" required></label><div class="par"><label>Cuánto ($)<input class="campo" id="fm" inputmode="decimal" value="${f.m}" required></label><label>Cada cuándo<select class="campo" id="fp">${Object.entries(PERI).map(([k,x])=>`<option value="${k}" ${k===f.per?'selected':''}>${k==='meta'?'Meta, no se paga aún':x[0][0].toUpperCase()+x[0].slice(1)}</option>`).join('')}</select></label><label>Desde el mes<input class="campo" type="month" id="fd" value="${esc(f.desde)}"></label><label>Hasta el mes<input class="campo" type="month" id="fh" value="${esc(f.hasta)}"></label></div><p class="gris">Si el monto cambió, ponle fin al anterior y agrega otro. Así no se mueven los meses pasados.</p><button class="btn rojo grande">Guardar</button>${id?'<button type="button" class="btn liso" id="fB">Borrar</button>':''}</form>`);
-  $('fFi').onsubmit=e=>{e.preventDefault();const m=dinero($('fm').value),n=sep($('fn').value),mm=x=>/^\d{4}-\d{2}$/.test(x)?x:'';if(!n||!(m>=0)||m===null)return toast('Revisa el nombre y el monto',true);const k=id||nid();cerrarDlg();poner([{id:k,r:[k,'fijo',[n,$('fp').value,mm($('fd').value),mm($('fh').value),sep(App.quien)].join('|'),m]}]);toast('Gasto fijo guardado');};
-  if(id)$('fB').onclick=()=>{if(confirm('Borrar "'+f.n+'" de todos los meses?')){cerrarDlg();poner([{id,que:f.n}]);}};
-}
-function dlgVenta(){
-  const x=cuentas(mes).x;
-  abrirDlg('Ventas de '+nomMes(mes),`<form class="form" id="fV"><label>Venta del local ($)<input class="campo" id="vl" inputmode="decimal" value="${x.local||''}" required></label><label>Depósito de Uber ($)<input class="campo" id="vu" inputmode="decimal" value="${x.uber||''}" required></label><label>Venta de Uber con precio de la app ($)<input class="campo" id="vb" inputmode="decimal" value="${x.bruto||''}" placeholder="Opcional"></label><button class="btn rojo grande">Guardar</button></form>`);
-  $('fV').onsubmit=e=>{e.preventDefault();const l=dinero($('vl').value),u=dinero($('vu').value),b=dinero($('vb').value)||0;if(!(l>=0)||!(u>=0)||l===null||u===null||Number.isNaN(b))return toast('Revisa los montos',true);const igual=l===x.local&&b===x.bruto;cerrarDlg();ponVenta({...x,local:l,uber:u,bruto:b,receta:igual?x.receta:0});toast('Ventas guardadas');};
-}
 function ponVenta(x){const id='G-V'+x.mes;poner([{id,r:[id,'venta',[x.mes,x.local,x.uber,x.bruto,x.receta,x.ok?1:0].join('|'),RM.r2(x.local+x.uber)]}]);}
-function resultado(){
-  const c=cuentas(mes),r=(t,n,s,neg)=>`<div class="sum"><span>${t}${s?`<small class="gris" style="display:block">${s}</small>`:''}</span><b>${neg?'-':''}${redondo(Math.abs(n))}</b></div>`,m=c.venta?c.queda/c.venta:0;
-  if(!c.entra)return elMes()+`<div class="tarj pad"><h2>Faltan las ventas</h2><p>Pon la venta del local y el depósito de Uber de ${nomMes(mes)}.</p><br><button class="btn rojo" data-g="venta">Poner ventas</button></div>`;
-  const parcial=mes===hoy().slice(0,7);
-  return elMes()+`${parcial?'<p class="nota">El mes no ha terminado. Las ventas llegan hasta donde se capturaron y los gastos fijos son de todo el mes.</p>':''}<div class="tarj pad"><p>${c.res<0?'Faltó':'Quedó'}, antes del sueldo de Chucho</p><p class="anton ${c.res<0?'baja':'sube'}" style="font-size:44px">${redondo(Math.abs(c.res))}</p>${c.meta?`<p class="gris">${c.res>=c.meta?'Alcanza para su sueldo de '+redondo(c.meta)+'.':'Para su sueldo de '+redondo(c.meta)+' faltan '+redondo(c.meta-c.res)+'.'}</p>`:''}</div>
-  <div class="tarj pad"><h2>De dónde sale</h2>${r('Venta del local',c.x.local)}${r('Depósito de Uber',c.x.uber)}${r('Comida y empaque',c.comida,c.real?'Lo que compraron':'Estimado con las recetas. Llevan capturados '+redondo(c.comidaR),1)}${r('Terminal',c.terminal,'Estimada',1)}${r('Gastos fijos',c.fijos,'',1)}${r('Otras compras',c.otros,'',1)}<div class="sum t"><span>Resultado</span><span class="${c.res<0?'baja':'sube'}">${c.res<0?'-':''}${redondo(Math.abs(c.res))}</span></div><button class="btn" data-g="venta" style="margin-top:12px">Corregir ventas</button></div>
-  <div class="kpi"><div class="tarj"><p>Para no perder</p><p class="anton">${m>0?redondo(c.gasto/m):'Sin dato'}</p><p>Vendieron ${redondo(c.venta)}</p></div>${c.meta?`<div class="tarj"><p>Con el sueldo</p><p class="anton">${m>0?redondo((c.gasto+c.meta)/m):'Sin dato'}</p><p>Chucho, ${redondo(c.meta)} al mes</p></div>`:''}<div class="tarj"><p>Pusieron ustedes</p><p class="anton">${redondo(c.personal)}</p><p>En compras capturadas</p></div></div>`;
-}
 function precios(){
   const c=cuentas(mes),P=Costos.lista(),f=c.factor,ub=Costos.uber()/100,ta=CON_TARJETA*TERMINAL,neto=c.x.local*(1-ta)+c.x.uber,sube=x=>neto?x/neto:0,ins=Costos.insumos(),U={};
   todos('gasto').filter(g=>g.ins&&g.cant).sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(g=>U[g.ins]=g);
@@ -112,18 +88,17 @@ function precios(){
 }
 function pintar(){
   if(App.vista!=='gastos'||!App.dentro)return;
-  v.innerHTML=`<header class="tit"><h1>Gastos</h1><div id="gEst" class="gest" role="status"></div></header><div class="chips gtab">${[['registrar','Registrar'],['compras','Compras'],['fijos','Fijos'],['resultado','Resultado'],['precios','Precios']].map(([k,t])=>`<button class="chip" data-tab="${k}" aria-pressed="${k===tab}">${t}</button>`).join('')}</div>${{registrar,compras,fijos,resultado,precios}[tab]()}`;estado();
+  v.innerHTML=`<header class="tit"><h1>Gastos</h1><div id="gEst" class="gest" role="status"></div></header><div class="chips gtab">${[['registrar','Registrar'],['compras','Compras'],['precios','Precios']].map(([k,t])=>`<button class="chip" data-tab="${k}" aria-pressed="${k===tab}">${t}</button>`).join('')}${PRUEBA?'':'<a class="chip" href="panel.html#dinero" style="text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:center">Gastos fijos y resultado</a>'}</div>${{registrar,compras,precios}[tab]()}`;estado();
 }
 v.addEventListener('change',e=>{if(e.target.id==='gMes'){mes=e.target.value;pintar();}});
 v.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.tab){tab=d.tab;editar=null;if(/resultado|precios/.test(tab)&&mes===hoy().slice(0,7)){const x=todos('venta').map(x=>x.mes).filter(m=>m<mes).sort().pop();if(x)mes=x;}pintar();scrollTo(0,0);}
+  if(d.tab){tab=d.tab;editar=null;if(/precios/.test(tab)&&mes===hoy().slice(0,7)){const x=todos('venta').map(x=>x.mes).filter(m=>m<mes).sort().pop();if(x)mes=x;}pintar();scrollTo(0,0);}
   else if(d.cat||d.pago||d.puso){const k=d.cat?'cat':d.pago?'pago':'puso';if(d.cat)cat=d.cat;else if(d.pago)pago=d.pago;else puso=d.puso;v.querySelectorAll('[data-'+k+']').forEach(x=>x.setAttribute('aria-pressed',x===b));}
   else if(d.ed){editar=d.ed;tab='registrar';pintar();scrollTo(0,0);}
   else if(d.bo){const g=todos('gasto').find(x=>x.id===d.bo);if(g&&confirm('Borrar este registro de '+pesos(g.m)+'?')){editar=null;tab='compras';mes=g.fecha.slice(0,7);poner([{id:g.id,que:(g.que||g.cat)+' '+pesos(g.m)}]);}}
-  else if('fi'in d)dlgFijo(d.fi);
   else if(d.ins){if(Costos.ponPrecio(d.ins,+d.pr)){toast('Revísalo y toca Guardar cambios');location.hash='#costos';}}
-  else if(d.g==='subir')subir();else if(d.g==='no'){editar=null;fecha=hoy();pintar();}else if(d.g==='venta')dlgVenta();
+  else if(d.g==='subir')subir();else if(d.g==='no'){editar=null;fecha=hoy();pintar();}
   else if(d.g==='ok'){const x=cuentas(mes).x;ponVenta({...x,ok:!x.ok});}
 });
 v.addEventListener('submit',e=>{
