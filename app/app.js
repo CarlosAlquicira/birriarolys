@@ -59,7 +59,7 @@ const App={
     $('fIn').onsubmit=async e=>{e.preventDefault();this.quien=limpio($('quien').value);this.clave=$('clave').value.trim();if(!this.quien||!this.clave)return;const b=$('bIn');b.disabled=true;b.textContent='Entrando';
       try{await this.entrar();$('clave').value='';this.ir();}catch(x){toast(x.message,true);}finally{b.disabled=false;b.textContent='Entrar';}};
     addEventListener('hashchange',()=>this.ir());
-    addEventListener('beforeunload',e=>{if(Costos.sucio()||Object.keys(Admin.cambios()).length)e.preventDefault();});
+    addEventListener('beforeunload',e=>{if(Gastos.pendientes()||Costos.sucio()||Object.keys(Admin.cambios()).length)e.preventDefault();});
     let u=S.get('fb');if(!u)try{u=(localStorage.getItem('rolys_caja_fb')||localStorage.getItem('rolys_fb')||'').replace(/\/+$/,'');}catch(e){}
     try{this.clave=sessionStorage.getItem(PX+'rolys_clave')||'';}catch(e){}
     if(u){this.conectar(u).catch(()=>toast('No hay conexión con la base de datos',true));}

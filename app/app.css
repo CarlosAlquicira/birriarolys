@@ -151,3 +151,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 @media(prefers-reduced-motion:no-preference){.btn:active,.chip:active,.prod:active{transform:scale(.98)}}
 .anos>div{display:grid;grid-template-columns:.7fr 1.2fr 1fr 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--linea);text-align:right;font-size:17px}.anos>div:last-child{border:0}.anos>div>:first-child{text-align:left;font-weight:700}
 .vamos{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}.vamos .tarj{padding:16px 18px}.vamos .gris::first-letter{text-transform:uppercase}.vamos h3{margin:0;font-size:18px}.vamos .anton{font-size:34px;line-height:1.15;margin:6px 0 4px}.vamos .pace{margin-top:12px;padding-top:12px;border-top:1px solid var(--linea)}.vamos .pace b{font-size:20px}.sube{color:#0F5C2E}.baja{color:var(--tinta-roja)}
+/* Gastos */
+.gtab .chip{flex:1 1 auto;padding:6px 10px}.gmonto{font-size:30px;min-height:64px}.gmes{max-width:320px}
+.gest{display:flex;align-items:center;gap:10px;color:var(--gris);font-weight:600}.gest .btn{flex:0 0 auto!important;min-height:44px}
+.gfi{display:flex;width:100%;justify-content:space-between;align-items:center;gap:14px;text-align:left;background:none;border:0;border-bottom:1px solid var(--linea);padding:12px 18px;min-height:60px}.gfi:last-child{border:0}.gfi>span{min-width:0;overflow-wrap:anywhere}.gfi b{font-size:18px;font-weight:600;white-space:normal}.gfi>b{white-space:nowrap}.gfi small{display:block;color:var(--gris);font-size:14px}
+.gpr{padding:14px 18px;border-bottom:1px solid var(--linea)}.gpr:last-child{border:0}.gpr p{margin-top:4px}
+#v-gastos .form .chip{font-weight:600}
+@media(max-width:820px){#lado a{font-size:13px;letter-spacing:-.01em}.gmes{max-width:none}}
+@media(max-width:380px){#lado a{font-size:12px}}

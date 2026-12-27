@@ -3,7 +3,7 @@ const Costos=(()=>{
 const m2=n=>'$'+(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pc=n=>(n*100).toFixed(1)+'%';
 const APPS={uber:'Uber Eats',rappi:'Rappi',didi:'DiDi Food'};
-let C=null,base='',rev=0,abierto=null,cambios=[],buscar='';
+let C=null,base='',rev=0,ajenos=[],abierto=null,cambios=[],buscar='';
 async function servidor(o){
   let r;try{r=await fetch(RM.SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({tipo:'costos',clave:App.clave,quien:App.quien,...o})});}
   catch(e){throw new Error('Sin conexión con Sheets');}
@@ -19,6 +19,7 @@ function armar(d){
     insumos:T.Insumos.map(r=>({id:r[0],n:String(r[1]),u:String(r[2]),costo:Number(r[3])||0,cant:Number(r[4])||0})),
     preps:T.Preparaciones.map(r=>({id:r[0],n:String(r[1]),merma:Number(r[2])||0,ing:L(r[0],'ing'),out:T.Salidas.filter(s=>s[0]===r[0]).map(s=>({id:s[1],n:String(s[2]),pct:Number(s[3]),rinde:Number(s[4]),u:String(s[5])}))})),
     platos:T.Platillos.map(r=>({id:r[0],n:String(r[1]),local:n(r[2]),uber:n(r[3]),rappi:n(r[4]),didi:n(r[5]),ml:String(r[6]),mu:String(r[7]),nota:String(r[8]),ing:L(r[0],'ing'),emp:L(r[0],'emp')}))};
+  ajenos=T.Renglones.filter(r=>['gasto','fijo','venta'].includes(r[1]));Gastos.tomar(T);
   rev=d.rev;cambios=d.cambios||[];base=JSON.stringify(C);
 }
 function tablas(){
@@ -27,7 +28,7 @@ function tablas(){
   C.platos.forEach(p=>['ing','emp'].forEach(t=>p[t].forEach(l=>R.push([p.id,t,l.ref,l.q]))));
   return {Insumos:C.insumos.map(i=>[i.id,i.n,i.u,i.costo,i.cant]),Preparaciones:C.preps.map(p=>[p.id,p.n,p.merma]),
     Salidas:C.preps.flatMap(p=>p.out.map(o=>[p.id,o.id,o.n,o.pct,o.rinde,o.u])),
-    Platillos:C.platos.map(p=>[p.id,p.n,v(p.local),v(p.uber),v(p.rappi),v(p.didi),p.ml,p.mu,p.nota]),Renglones:R};
+    Platillos:C.platos.map(p=>[p.id,p.n,v(p.local),v(p.uber),v(p.rappi),v(p.didi),p.ml,p.mu,p.nota]),Renglones:[...R,...ajenos]};
 }
 // ── Cálculo (mismas fórmulas del Excel) ──
 const unit=i=>i.cant?i.costo/i.cant:0;
@@ -169,5 +170,12 @@ $('guardar').onclick=async()=>{
 $('descartar').onclick=async()=>{if(!confirm('Descartar los cambios sin guardar?'))return;C=JSON.parse(base);todo();try{armar(await servidor({accion:'leer'}));todo();}catch(e){toast(e.message,true);}};
 async function entrar(){armar(await servidor({accion:'leer'}));$('toast').hidden=true;todo();}
 App.vistas.costos={pintar(){if(C&&!$('v-costos').querySelector('[data-malo]'))platos();}};
-return{entrar,sucio:()=>!!C&&JSON.stringify(C)!==base};
+// Lo que usa Gastos: guarda sobre las mismas tablas sin perder cambios de costos sin guardar
+function alDia(d,antes){if(!C)return;if(JSON.stringify(C)===base){const c=cambios;armar(d);cambios=d.cambios||c;todo();}else if(rev===antes){rev=d.rev;ajenos=d.tablas.Renglones.filter(r=>['gasto','fijo','venta'].includes(r[1]));}}
+const porCompra=i=>uni(i)!==i.u?i.costo:unit(i);
+return{entrar,servidor,alDia,uber:()=>C?C.cfg.uber:0,
+  insumos:()=>C?[...C.insumos].sort((a,b)=>a.n.localeCompare(b.n)).map(i=>({id:i.id,n:i.n,u:i.u,por:i.u,porCompra:porCompra(i)})):[],
+  lista:()=>C?C.platos.map(p=>{const c=costeo(p);return{n:p.n,local:p.local,uber:p.uber,costo:c.ing+c.emp+c.merma};}):[],
+  ponPrecio(id,p){const i=C&&C.insumos.find(x=>x.id===id);if(!i)return false;i.costo=RM.r2(uni(i)!==i.u?p:p*i.cant);insumos();sucio();document.querySelector('[data-ct="insumos"]').click();return true;},
+  sucio:()=>!!C&&JSON.stringify(C)!==base};
 })();
