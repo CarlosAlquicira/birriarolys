@@ -10,6 +10,13 @@ const kpi=(a,b,c)=>`<div class="tarj"><p>${a}</p><p class="anton">${b}</p><p>${c
 // depósito real entre lo registrado, mes por mes, con datos de Uber Eats Manager. De julio de 2023 a 2024 sale de los correos semanales de Uber.
 const DEP={'2023-07':.818,'2023-08':.900,'2023-09':.971,'2023-10':.956,'2023-11':.962,'2023-12':.953,'2024-01':.866,'2024-02':.879,'2024-03':.853,'2024-04':.824,'2024-05':.848,'2024-06':.886,'2024-07':.843,'2024-08':.792,'2024-09':.770,'2024-10':.777,'2024-11':.846,'2024-12':.832,'2025-01':.784,'2025-02':.86,'2025-03':.828,'2025-04':.884,'2025-05':.915,'2025-06':.925,'2025-07':.904,'2025-08':.915,'2025-09':.883,'2025-10':.895,'2025-11':.894,'2025-12':.87,'2026-01':.841,'2026-02':.832,'2026-03':.852,'2026-04':.807,'2026-05':.849,'2026-06':.788,'2026-07':.692,'2026-08':.674,'2026-09':.668,'2026-10':.748,'2026-11':.711,'2026-12':.693};
 const dep=f=>f<'2026-12-27'&&DEP[f.slice(0,7)]||1;
+// Renglones del Sheet a totales por día y canal
+function juntar(x){
+  const n=s=>{let t=String(s??'').replace(/[^\d,.\-]/g,'');if(t.includes(',')||/\.\d{3}$/.test(t))t=t.replace(/\./g,'');return Number(t.replace(',','.'))||0;},F=f=>f.slice(6)+'-'+f.slice(3,5)+'-'+f.slice(0,2),d={},p={},ok=r=>/^\d\d\/\d\d\/\d{4}$/.test(r[0]);
+  x.ventas.filter(ok).forEach(r=>{const c=r[3]==='Uber Eats'?'U':'L',k=r[0]+c,a=d[k]=d[k]||[F(r[0]),c,0,0];a[2]++;a[3]+=n(r[7]);});
+  x.productos.filter(ok).forEach(r=>{const f=F(r[0]),k=f+r[4],a=p[k]=p[k]||[f,r[4],0,0];a[2]+=n(r[5]);a[3]+=n(r[7])*(r[3]==='Uber Eats'?dep(f):1);});
+  return{d:Object.values(d),p:Object.values(p),h:x.historial.filter(ok).map(r=>[F(r[0]),n(r[1]),n(r[2]),n(r[3])])};
+}
 function ajustar(d){(d.h||[]).forEach(r=>r[2]=(r[2]||0)*dep(r[0]));(d.d||[]).forEach(r=>{if(r[1]==='U')r[3]*=dep(r[0]);});return d;}
 function hoy(){
   if(!$('vH'))return;const T=Object.values(comandas),u=T.filter(Caja.esUE),l=T.filter(c=>!Caja.esUE(c)),t=c=>c.total,P={};
@@ -65,7 +72,7 @@ function largo(){
   return tit+grafica(w,'Ventas por mes',(k,l)=>mesT(k,l?{month:'long'}:{}),'Apps')+tabla+nota;
 }
 function hist(){
-  if(!H)return error?`<div class="tarj pad"><p><b>No se pudo leer el historial.</b> ${esc(error)}</p><br><button class="btn" data-re>Intentar de nuevo</button></div>`:VENTAS_URL?'<div class="tarj vacio">Leyendo el Sheet</div>':'<div class="tarj pad"><h2>Historial</h2><p>Falta conectar el Sheet de ventas. En cuanto se conecte, aquí salen las ventas por semana, por día y por platillo.</p><br><a class="btn" href="https://claude.ai/artifact/F8YadLVhfALv6mrN8FjeAh" target="_blank" rel="noopener">Abrir el panel de ventas</a></div>';
+  if(!H)return error?`<div class="tarj pad"><p><b>No se pudo leer el historial.</b> ${esc(error)}</p><br><button class="btn" data-re>Intentar de nuevo</button></div>`:!PRUEBA?'<div class="tarj vacio">Leyendo el Sheet</div>':'<div class="tarj pad"><h2>Historial</h2><p>Falta conectar el Sheet de ventas. En cuanto se conecte, aquí salen las ventas por semana, por día y por platillo.</p><br><a class="btn" href="panel.html">Abrir el panel</a></div>';
   if(!H.d.length)return'<div class="tarj vacio">El Sheet no tiene ventas.</div>';
   if(per==='ano'||per==='todo')return largo();
   const p=periodo(),c=p.pre&&p.pre.t?(p.tot.t/p.pre.t-1)*100:null,W={},DS={},P={};
@@ -77,12 +84,12 @@ function hist(){
   <div class="cols"><div class="tarj pad"><h2>Promedio por día</h2><p class="gris">Desde junio, solo días con ventas.</p>${barras([[1,'Lunes'],[3,'Miércoles'],[4,'Jueves'],[5,'Viernes'],[6,'Sábado'],[0,'Domingo']].filter(x=>DS[x[0]]).map(([n,t])=>[t,DS[n].t/DS[n].f.size]),'uc')}</div><div class="tarj pad"><h2>Lo que más vende</h2><p class="gris">En pesos, en el periodo elegido.</p>${barras(Object.entries(P).sort((a,b)=>b[1]-a[1]).slice(0,8),'lc')}</div></div>`;
 }
 async function traer(){
-  if(!VENTAS_URL||cargando)return;cargando=true;error='';
-  try{let r,d;try{r=await fetch(VENTAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({clave:App.clave})});d=await r.json();}catch(e){throw new Error('Sheets no respondió.');}if(!d.ok)throw new Error(d.error||'');H=ajustar(d);}catch(e){error=e.message;}
+  if(PRUEBA||cargando)return;cargando=true;error='';
+  try{let r,d;try{r=await fetch(RM.SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({tipo:'panel',solo:'ventas',clave:App.clave})});d=await r.json();}catch(e){throw new Error('Sheets no respondió.');}if(!d.ok)throw new Error(d.error||'');if(!d.panel)throw new Error('Falta publicar el código nuevo en Apps Script.');H=ajustar(juntar(d));}catch(e){error=e.message;}
   cargando=false;if(App.vista==='ventas'&&App.dentro)pintar(true);
 }
 function pintar(ya){
-  v.innerHTML=`<header class="tit"><h1>Ventas</h1><p>Hoy en vivo y lo que ya tiene corte.</p></header><div id="vH"></div>${H&&H.d.length?vamos():''}${H?`<div class="chips">${[['4s','4 semanas'],['mes','Este mes'],['ano','Este año'],['todo','Historial']].map(([k,t])=>`<button class="chip" data-p="${k}" aria-pressed="${k===per}">${t}</button>`).join('')}</div>`:''}${hist()}`;hoy();if(!ya)traer();
+  v.innerHTML=`<header class="tit"><h1>Ventas</h1><p>Hoy en vivo y lo que ya tiene corte.</p>${PRUEBA?'':'<a class="btn negro" href="panel.html">Ver panel completo</a>'}</header><div id="vH"></div>${H&&H.d.length?vamos():''}${H?`<div class="chips">${[['4s','4 semanas'],['mes','Este mes'],['ano','Este año'],['todo','Historial']].map(([k,t])=>`<button class="chip" data-p="${k}" aria-pressed="${k===per}">${t}</button>`).join('')}</div>`:''}${hist()}`;hoy();if(!ya)traer();
 }
 v.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p){per=b.dataset.p;sel=null;pintar(true);}else if(b.dataset.s){sel=b.dataset.s;const y=scrollY;pintar(true);scrollTo(0,y);v.querySelector(`[data-s="${sel}"]`).focus({preventScroll:true});}else if('re'in b.dataset)pintar();});
 return App.vistas.ventas={pintar:()=>pintar(),hoy};

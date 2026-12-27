@@ -67,4 +67,4 @@ const App={
     if(this.clave&&this.quien)this.entrar().then(()=>this.ir(),()=>{this.clave='';});
   }
 };
-App.vistas.mas={pintar(){$('v-mas').innerHTML=`<header class="tit"><h1>Más</h1></header><div class="tarj enlaces"><a href="#promos">Promociones</a><a href="#ajustes">Ajustes</a><a href="#ajustes/movs">Movimientos</a></div>${App.dentro?'<button class="btn" id="salir">Cerrar sesión en este equipo</button>':''}`;if($('salir'))$('salir').onclick=()=>App.salir();}};
+App.vistas.mas={pintar(){$('v-mas').innerHTML=`<header class="tit"><h1>Más</h1></header><div class="tarj enlaces">${PRUEBA?'':'<a href="panel.html">Panel</a>'}<a href="#promos">Promociones</a><a href="#ajustes">Ajustes</a><a href="#ajustes/movs">Movimientos</a></div>${App.dentro?'<button class="btn" id="salir">Cerrar sesión en este equipo</button>':''}`;if($('salir'))$('salir').onclick=()=>App.salir();}};
