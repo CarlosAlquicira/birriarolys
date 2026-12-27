@@ -107,6 +107,7 @@ summary{font-weight:700;min-height:44px;display:flex;align-items:center;cursor:p
 .ren{display:grid;grid-template-columns:minmax(0,1fr) 150px 86px 44px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linea)}
 .ren>span:nth-child(2){display:flex;align-items:center;gap:6px}.ren>span:nth-child(2) .campo{width:90px}.ren>span:nth-child(3){text-align:right;font-weight:600}.ren small{color:var(--gris);font-size:14px}
 .x{border:0;background:#E4E4E4;border-radius:6px;height:44px;font-size:20px}
+.cors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.cor{border:2px solid var(--linea);border-radius:8px;padding:12px 14px;min-width:0}.cor .anton{font-size:34px;margin:4px 0}.cor h3{margin:0;font-size:19px}.cor .sum b{text-align:right}@media(max-width:560px){.cors{grid-template-columns:minmax(0,1fr)}}
 .sum{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.sum.t{font-weight:700;border-top:2px solid var(--negro);margin-top:6px;padding-top:9px}
 .can{display:grid;grid-template-columns:90px 110px 1fr;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--linea)}.can span:last-child{text-align:right;font-size:15px}
 .ins{padding:14px 18px;border-bottom:1px solid var(--linea)}.ins:last-child{border:0}.ins .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.ins .g label{font-size:14px;color:var(--gris);font-weight:600;gap:3px}.ins output{display:block;font-weight:700;padding:9px 0;color:var(--negro);font-size:16px}

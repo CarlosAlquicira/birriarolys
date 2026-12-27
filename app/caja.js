@@ -125,13 +125,13 @@ async function imprimir(R,auto){
 }
 // ── Corte ──
 function corte(){
-  const T=Object.values(comandas),ue=T.filter(esUE),lo=T.filter(c=>!esUE(c)),co=T.filter(c=>c.cobro),ef=co.filter(c=>c.cobro.metodo==='efectivo'),ta=co.filter(c=>c.cobro.metodo==='tarjeta'),f=c=>c.cobro.totalCobrado,falta=lo.filter(c=>!c.cobro),P={};
-  T.forEach(c=>personas(c).forEach(p=>(p.items||[]).forEach(i=>{const x=P[i.nombre]=P[i.nombre]||{q:0,t:0};x.q+=i.qty||1;x.t+=+i.subtotal||0;})));
-  const r=(a,b,t)=>`<div class="sum ${t?'t':''}"><span>${a}</span><b>${b}</b></div>`;
+  const T=Object.values(comandas),ue=T.filter(esUE),lo=T.filter(c=>!esUE(c)),co=lo.filter(c=>c.cobro),ef=co.filter(c=>c.cobro.metodo==='efectivo'),ta=co.filter(c=>c.cobro.metodo==='tarjeta'),f=c=>c.cobro.totalCobrado,falta=lo.filter(c=>!c.cobro),tot=suma(T,c=>c.total);
+  const r=(a,b,t)=>`<div class="sum ${t?'t':''}"><span>${a}</span><b>${b}</b></div>`,n=(x,u)=>x+' '+u+(x===1?'':'s');
+  const productos=L=>{const P={};L.forEach(c=>personas(c).forEach(p=>(p.items||[]).forEach(i=>{const x=P[i.nombre]=P[i.nombre]||{q:0,t:0};x.q+=i.qty||1;x.t+=+i.subtotal||0;})));return Object.entries(P).sort((a,b)=>b[1].q-a[1].q||b[1].t-a[1].t);};
+  const canal=(t,L,u,sub,filas)=>{const v=suma(L,c=>c.total),P=productos(L);return`<section class="cor"><h3>${t}</h3><p class="anton">${pesos(v)}</p><p class="gris">${L.length?`${sub}, ${Math.round(tot?v/tot*100:0)}% del día`:'Sin ventas hoy'}</p>${L.length?`<div>${r(u[0].toUpperCase()+u.slice(1)+'s',L.length)}${r('Promedio por '+u,pesos(RM.r2(v/L.length)))}${r('Más vendido',P[0]?P[0][1].q+' × '+esc(P[0][0]):'')}${filas}</div><details><summary>Productos vendidos</summary>${P.map(([k,x])=>r(x.q+' × '+esc(k),pesos(x.t))).join('')}</details>`:''}</section>`;};
   abrirDlg('Corte del día',`<p class="gris">${esc(new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}))}</p>${falta.length?`<p class="nota" style="margin:0">Faltan por cobrar: ${falta.map(c=>esc(nombre(c))+' '+pesos(c.total)).join(', ')}</p>`:''}
-  <div>${r('Local, '+lo.length+' comanda'+(lo.length===1?'':'s'),pesos(suma(lo,c=>c.total)))}${r('Uber, '+ue.length+' pedido'+(ue.length===1?'':'s'),pesos(suma(ue,c=>c.total)))}${r('Total vendido',pesos(suma(T,c=>c.total)),1)}</div>
-  <div>${r('Efectivo, '+ef.length,pesos(suma(ef,f)))}${r('Tarjeta, '+ta.length,pesos(suma(ta,f)))}${r('Propinas incluidas',pesos(suma(co,c=>c.cobro.propina)))}${r('Total cobrado con Uber',pesos(suma(co,f)+suma(ue,c=>c.total)),1)}</div>
-  ${T.length?`<details><summary>Productos vendidos</summary>${Object.entries(P).sort((a,b)=>b[1].q-a[1].q).map(([n,x])=>r(x.q+' × '+esc(n),pesos(x.t))).join('')}</details>`:''}
+  <div class="cors">${canal('Local',lo,'comanda','Venta sin propinas',r('Efectivo, '+ef.length,pesos(suma(ef,f)))+r('Tarjeta, '+ta.length,pesos(suma(ta,f)))+r('Propinas incluidas',pesos(suma(co,c=>c.cobro.propina)))+(falta.length?r('Por cobrar, '+falta.length,pesos(suma(falta,c=>c.total))):'')+r('Cobrado en local',pesos(suma(co,f)),1))}${canal('Uber',ue,'pedido','Lo que deposita','')}</div>
+  <div>${r('Total vendido, '+n(T.length,'venta'),pesos(tot),1)}${r('Total cobrado con Uber',pesos(suma(co,f)+suma(ue,c=>c.total)))}</div>
   ${App.esCaja?'<button class="btn" id="kI">Imprimir corte</button><button class="btn rojo grande" id="kC">Guardar y cerrar el día</button>':'<p class="gris">El día se cierra desde la compu de la caja.</p>'}`);
   if(App.esCaja){$('kI').onclick=()=>imprimir(buildCorteTicket());$('kC').onclick=intenta(cerrarDia);}
 }
