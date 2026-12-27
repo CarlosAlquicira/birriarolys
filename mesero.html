@@ -338,7 +338,7 @@ async function enviarComanda(){
     mesa,mesero:meseroName,
     hora:now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}),
     fecha:now.toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'}),
-    timestamp:Date.now(),total:t,nota,personas:personasData,estado:'pendiente',canal:canal,mesero:meseroName
+    timestamp:Date.now(),total:t,nota,personas:personasData,estado:canal==='ubereats'?'entregado':'pendiente',canal:canal,mesero:meseroName
   };
   if(canal==='ubereats'&&codigoUE)comanda.codigoUE=codigoUE;
   const pv=promosHoy();if(pv.length)comanda.promos=pv;

@@ -7,10 +7,10 @@ const nombre=c=>esUE(c)?'Uber '+(c.codigoUE||''):/^\d+$/.test(String(c.mesa))?'M
 const quien=c=>[esUE(c)?c.cliente||'Uber Eats':c.mesero,c.hora].filter(Boolean).join(', ');
 function estado(c){
   if(c.cobro)return['Cobrada','ok'];
-  if(esUE(c))return c.estado==='entregado'?['Entregada','ok']:c.estado==='lista'?['Lista','cobrar']:['Nueva','nueva'];
+  if(esUE(c))return['Entregada','ok']; // Uber se captura cuando ya se entregó
   return c.estado==='pendiente'?['Nueva','nueva']:['Por cobrar','cobrar'];
 }
-const abierta=c=>esUE(c)?c.estado!=='entregado':!c.cobro;
+const abierta=c=>!esUE(c)&&!c.cobro;
 const lista=()=>Object.entries(comandas).sort(([,a],[,b])=>(b.timestamp||0)-(a.timestamp||0));
 const suma=(L,f)=>RM.r2(L.reduce((s,c)=>s+(parseFloat(f(c))||0),0));
 const personas=c=>Object.values(c.personas||(c.items?[{nombre:'',items:c.items}]:[])).filter(Boolean);
@@ -37,7 +37,7 @@ function detalle(k){
   ${c.nota?`<p class="nota">${esc(c.nota)}</p>`:''}
   <div class="tot"><span>Total</span><span class="anton">${pesos(c.total)}</span></div>
   ${c.cobro?`<p class="nota" style="background:#DDF0E3;margin:0 0 4px">Cobrada con ${esc(c.cobro.metodo)} a las ${esc(c.cobro.hora)}: ${pesos(c.cobro.totalCobrado)}${c.cobro.propina?', con '+pesos(c.cobro.propina)+' de propina':''}</p><button class="btn" style="width:100%" data-a="cobrar">Corregir cobro</button>`:esUE(c)?'':`<button class="btn rojo grande" data-a="cobrar">Cobrar ${pesos(c.total)}</button>`}
-  <div class="seg" role="group" aria-label="Estado">${[['pendiente','Pendiente'],['lista','Lista'],['entregado','Entregada']].map(([e,t])=>`<button data-e="${e}" aria-pressed="${c.estado===e}">${t}</button>`).join('')}</div>
+  ${esUE(c)?'':`<div class="seg" role="group" aria-label="Estado">${[['pendiente','Pendiente'],['lista','Lista'],['entregado','Entregada']].map(([e,t])=>`<button data-e="${e}" aria-pressed="${c.estado===e}">${t}</button>`).join('')}</div>`}
   <div class="acc">${c.cobro?'':`<button class="btn" data-a="agregar">Agregar</button><button class="btn ${ed?'negro':''}" data-a="editar">${ed?'Listo':'Editar'}</button>`}${App.esCaja?'<button class="btn" data-a="imprimir">Imprimir</button>':''}<button class="btn liso" data-a="cancelar">Cancelar</button></div>
   <a class="btn volver" href="#caja" style="width:100%;margin-top:12px">Ver todas las comandas</a></div></section>`;
 }
@@ -110,7 +110,7 @@ function uber(){
       const r=await Tesseract.recognize(f,'spa');if($('uSt')===st)parseUETicket(r.data.text);}catch(e){st.textContent='No se pudo leer la foto. Captura los datos a mano.';}};
   $('uOk').onclick=intenta(async()=>{const L=lineas();if(!L.length)throw new Error('Marca los productos primero');
     const promos=RM.vigentes('uber'),total=RM.aplicar(L,promos),cl=limpio($('uCl').value)||'Cliente UE';$('uOk').disabled=true;
-    try{await App.json('/comandas',{m:'POST',v:{mesa:'Uber Eats',mesero:'UberEats',cliente:cl,codigoUE:limpio($('uCo').value)||'UE'+String(Date.now()).slice(-4),canal:'ubereats',hora:limpio($('uHo').value)||horaTxt(),fecha:fechaTxt(),timestamp:Date.now(),total,nota:'',promos,personas:[{nombre:cl,items:L}],estado:'pendiente'}});cerrarDlg();toast('Pedido de Uber registrado');poll();}
+    try{await App.json('/comandas',{m:'POST',v:{mesa:'Uber Eats',mesero:'UberEats',cliente:cl,codigoUE:limpio($('uCo').value)||'UE'+String(Date.now()).slice(-4),canal:'ubereats',hora:limpio($('uHo').value)||horaTxt(),fecha:fechaTxt(),timestamp:Date.now(),total,nota:'',promos,personas:[{nombre:cl,items:L}],estado:'entregado'}});cerrarDlg();toast('Pedido de Uber registrado');poll();}
     finally{if($('uOk'))$('uOk').disabled=false;}});
 }
 window.showUEForm=(cl,co,it,tot,h)=>{if(!$('uCl'))return;$('uCl').value=cl;$('uCo').value=co;$('uHo').value=h;$('uSt').hidden=false;$('uSt').textContent=it?'El ticket dice:\n'+it+(tot?'\nTotal: $'+tot:'')+'\nMarca los productos abajo.':'No se leyeron los productos. Márcalos abajo.';};
@@ -159,9 +159,10 @@ async function poll(){
   const nuevas=Object.keys(d).filter(k=>!vistas.has(k)),f=JSON.stringify(d);
   comandas=d;
   if(nuevas.length){
-    // Solo se imprimen solas las comandas de local; las de apps avisan pero no gastan papel.
+    // Solo se imprimen solas las comandas de local; las de Uber se capturan ya entregadas, así que no avisan ni gastan papel.
     // La caja imprime lo que no haya visto, aunque se haya recargado. Los demás equipos solo avisan de lo que va llegando.
-    if(App.esCaja||!primera){aviso=nuevas[nuevas.length-1];if(App.esCaja){pitido();if(S.get('impresora'))for(const k of nuevas)if(!esUE(d[k]))await imprimir(TK.comanda(d[k]),true);}}
+    const locales=nuevas.filter(k=>!esUE(d[k]));
+    if(locales.length&&(App.esCaja||!primera)){aviso=locales[locales.length-1];if(App.esCaja){pitido();if(S.get('impresora'))for(const k of locales)await imprimir(TK.comanda(d[k]),true);}}
     nuevas.forEach(k=>vistas.add(k));for(const k of vistas)if(!d[k])vistas.delete(k);S.set('vistas',JSON.stringify([...vistas]));
   }
   primera=false;if(f!==firma||nuevas.length){firma=f;if(App.vista==='caja')pintar();if(App.vista==='ventas'&&App.dentro)App.vistas.ventas.hoy();}
