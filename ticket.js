@@ -88,6 +88,12 @@ function comanda(c){
   }
   return R;
 }
+// Cuenta para el cliente: la comanda más el pie de la marca. En cocina y en Uber no lleva pie.
+function cuenta(c){
+  const R=comanda(c);
+  if(c.canal!=='ubereats')R.push({r:'='},{c:'Gracias por venir',t:2},{c:'Cuéntanos cómo te fue',t:1},{c:"Búscanos en Google: Birria Roly's",t:1},{r:'-'},{c:'River Plate 20, primer piso',t:1},{c:'De 10 a 5. Martes cerrado',t:1});
+  return R;
+}
 const grande=()=>localStorage.getItem('rolys_ticket')!=='normal';
-w.TK={comanda,pesos,html:(R,t)=>html(R,t,grande()),texto:R=>grande()?escpos(R):simple(R),escpos,simple,grande};
+w.TK={comanda,cuenta,pesos,html:(R,t)=>html(R,t,grande()),texto:R=>grande()?escpos(R):simple(R),escpos,simple,grande};
 })(window);
