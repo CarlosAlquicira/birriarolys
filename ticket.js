@@ -59,12 +59,12 @@ function simple(R){
   }).join('\n')+'\n\n\n\n';
 }
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-// Rollo de 80 mm: 72 de letra y 4 de cada lado. La hoja lleva el largo exacto del ticket y nunca es más corta que ancha, porque Chrome la acostaría.
+// Rollo de 80 mm. No se declara tamaño de hoja: si no coincide con el papel de la impresora, Chrome centra el ticket y deja blanco arriba y abajo.
 function html(R,titulo,grande){
   const P=grande?{1:12,2:15,3:18,4:30}:{1:11,2:11,3:12,4:15};
   const f=R.map(x=>x.r?`<hr class="${x.r==='='?'g':''}">`:x.e?'<br>':x.qr?`<div class="qr">${RESENA_SVG}</div>`:x.c!==undefined?`<p class="c" style="font-size:${P[x.t||1]}pt"><span class="${x.n?'n':''}">${esc(x.c)}</span></p>`
     :`<p class="f" style="font-size:${P[x.t||1]}pt"><span${x.f?' style="font-weight:400"':''}>${x.q?esc(x.q)+' ':''}${esc(x.i)}</span>${x.d?`<b>${esc(x.d)}</b>`:''}</p>`).join('');
-  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>*{margin:0;padding:0;box-sizing:border-box}body{width:80mm;padding:3mm 4mm 12mm;font:700 12pt/1.25 Arial,sans-serif;color:#000}p{margin:.8mm 0}.c{text-align:center}.qr{text-align:center}.qr svg{width:34mm;height:34mm}.f{display:flex;justify-content:space-between;gap:3mm;align-items:baseline}.n{background:#000;color:#fff;padding:0 3mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}hr{border:0;border-top:.5mm dashed #000;margin:2mm 0}hr.g{border-top:.9mm solid #000}@page{margin:0}</style></head><body>${f}<script>onload=()=>{const h=Math.max(100,Math.ceil(document.body.offsetHeight*25.4/96)+1),e=document.createElement('style');e.textContent='@page{size:80mm '+h+'mm;margin:0}';document.head.append(e);setTimeout(()=>print(),250)}<\/script></body></html>`;
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>*{margin:0;padding:0;box-sizing:border-box}body{width:100%;max-width:80mm;padding:2mm 4mm 6mm;font:700 12pt/1.25 Arial,sans-serif;color:#000}p{margin:.8mm 0;break-inside:avoid}.c{text-align:center}.qr{text-align:center}.qr svg{width:34mm;height:34mm}.f{display:flex;justify-content:space-between;gap:3mm;align-items:baseline}.n{background:#000;color:#fff;padding:0 3mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}hr{border:0;border-top:.5mm dashed #000;margin:2mm 0}hr.g{border-top:.9mm solid #000}@page{margin:0}</style></head><body>${f}<script>onload=()=>{setTimeout(()=>print(),250)}<\/script></body></html>`;
 }
 const pesos=n=>{const v=Math.round((Number(n)||0)*100)/100;return '$'+(Number.isInteger(v)?String(v):v.toFixed(2)).replace(/\B(?=(\d{3})+(?!\d))/g,',');};
 function comanda(c){
