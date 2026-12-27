@@ -81,11 +81,6 @@ function comanda(c){
   R.push({r:'='});
   if(c.nota)R.push({c:'NOTA',t:2,n:1},{i:c.nota,t:3},{r:'='});
   R.push({c:'TOTAL '+pesos(c.total),t:4});
-  if(c.cobro){
-    if(c.cobro.propina>0)R.push({i:'Propina',d:pesos(c.cobro.propina),t:2});
-    R.push({i:'Pagado con '+c.cobro.metodo,d:pesos(c.cobro.totalCobrado),t:2});
-    if(c.cobro.cambio>0)R.push({i:'Cambio',d:pesos(c.cobro.cambio),t:2});
-  }
   return R;
 }
 // Cuenta para el cliente: la comanda más el pie de la marca. En cocina y en Uber no lleva pie.
