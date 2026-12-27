@@ -30,7 +30,8 @@ const BASE_LOCAL = [
     {id:"b10", n:"Cafe Americano", v:[{l:"180ml",p:40},{l:"280ml",p:50}]}
   ]}
 ];
-// p = lo que se registra en Sheets (ya sin comision de Uber). El precio que ve el cliente se guarda en pub.
+// pub = precio que ve el cliente en Uber. p = lo que depositan: se calcula solo con RM.config.uber.
+// El p escrito aqui es el de antes (27%) y nada mas sirve para sacar pub cuando falta.
 const BASE_UBER = [
   {cat:"Birria", items:[
     {id:"ue_bg",  n:"Plato de Birria con Carne",        p:181.77},
@@ -73,7 +74,7 @@ const DIAS = ['Dom','Lun','Mar','Mie','Jue','Vie','Sab'];
 
 const RM = {
   r2, DIAS, SHEETS_URL,
-  menu:{local:BASE_LOCAL, uber:BASE_UBER}, promos:{}, config:{comision:27, meseros:['Mesero 1','Mesero 2','Mesero 3']},
+  menu:{local:BASE_LOCAL, uber:BASE_UBER}, promos:{}, config:{comision:48, uber:{comision:30.5,retenciones:9,anuncios:8.5}, meseros:['Mesero 1','Mesero 2','Mesero 3']},
   fb:'', enFirebase:false,
 
   limpiar(m){ // Firebase no guarda listas vacias
@@ -84,6 +85,13 @@ const RM = {
     if(d.menu){ this.menu=this.limpiar(d.menu); this.enFirebase=true; }
     this.promos=d.promos||{};
     this.config=Object.assign({}, this.config, d.config||{});
+    this.uberNeto();
+  },
+  // Lo que Uber descuenta de cada venta: comision con IVA, retenciones de ISR e IVA y anuncios.
+  // Medido con Uber Eats Manager. Las promociones no van aqui, se capturan en Promociones.
+  uberNeto(){
+    const u=this.config.uber||{}; this.config.comision=r2((+u.comision||0)+(+u.retenciones||0)+(+u.anuncios||0));
+    for(const c of this.menu.uber) for(const i of c.items){ if(!(i.pub>0)) i.pub=Math.round(i.p/0.73); i.p=r2(i.pub*(1-this.config.comision/100)); }
   },
   arrancar(){
     try{ const g=JSON.parse(localStorage.getItem('rolys_menu')||'null'); if(g) this.usar(g); }catch(e){}
@@ -187,6 +195,7 @@ const RM = {
 };
 // Precio al cliente de Uber donde la cuenta con 27% da exacta
 BASE_UBER.forEach(c=>c.items.forEach(i=>{const x=i.p/0.73,e=Math.round(x);if(Math.abs(r2(e*0.73)-i.p)<0.006)i.pub=e;}));
+RM.uberNeto();
 RM.arrancar();
 w.RM=RM;
 })(window);

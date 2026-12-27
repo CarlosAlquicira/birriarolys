@@ -93,7 +93,7 @@
     <div class="caja pad"><h2>Meseros</h2><p class="ayuda">Un nombre por renglón. Así cada venta queda con quien la tomó.</p>
       <textarea class="campo" id="aMes" rows="5" aria-label="Meseros"></textarea></div>
     <div class="caja pad"><h2>Comisión de Uber</h2><p class="ayuda">Con esto se calcula lo que les queda de cada venta. Compárala con el estado de cuenta de Uber.</p>
-      <div class="fila"><input class="campo" id="aCom" inputmode="decimal" style="width:110px" aria-label="Comisión de Uber"><b>%</b></div></div>
+      <div class="fila"><input class="campo" id="aCom" readonly inputmode="decimal" style="width:110px" aria-label="Comisión de Uber"><b>%</b></div></div>
     <div class="caja pad"><h2>Cambiar PIN</h2><input class="campo" id="aPin" type="password" inputmode="numeric" placeholder="PIN nuevo (vacío para dejar el actual)" aria-label="PIN nuevo" autocomplete="new-password"></div>
     <button class="btn" id="aGuardar">Guardar ajustes</button>
   </section>
@@ -102,7 +102,7 @@
 <div class="guardar" id="barraGuardar" hidden><button class="btn sec" id="descartar">Descartar</button><button class="btn" id="guardarPrecios"></button></div>
 </div>
 <div id="toast" role="status" hidden></div>
-<script src="menu.js?v=2"></script><script src="marco.js?v=1"></script>
+<script src="menu.js?v=3"></script><script src="marco.js?v=1"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -168,7 +168,7 @@ const neto=pub=>RM.r2(pub*(1-RM.config.comision/100));
 function pintarMenu(){
   document.querySelectorAll('[data-canal]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.canal===canal));
   const uber=canal==='uber';
-  $('ayudaMenu').textContent=uber?'Pon el precio que ve el cliente en Uber. El sistema calcula lo que les queda con '+RM.config.comision+'% de comisión. Esto no cambia tu tienda en Uber, ahí se modifica aparte.':'Toca Disponible para marcar un platillo como agotado. El mesero lo ve en unos segundos.';
+  $('ayudaMenu').textContent=uber?'Pon el precio que ve el cliente en Uber. El sistema calcula lo que les queda con '+RM.config.comision+'% de descuentos. Esto no cambia tu tienda en Uber, ahí se modifica aparte.':'Toca Disponible para marcar un platillo como agotado. El mesero lo ve en unos segundos.';
   $('nPreL').textContent=uber?'Precio al cliente':'Precio';
   $('nCat').innerHTML=RM.menu[canal].map(c=>`<option>${esc(c.cat)}</option>`).join('');
   const campo=(id,vi,x)=>{
@@ -273,7 +273,7 @@ $('aGuardar').onclick=async()=>{
     if(RM.config.comision!==com)m.push({accion:'Cambió comisión de Uber',antes:RM.config.comision+'%',ahora:com+'%'});
     if(JSON.stringify(RM.config.meseros)!==JSON.stringify(mes))m.push({accion:'Cambió meseros',antes:RM.config.meseros.join(', '),ahora:mes.join(', ')});
     if(h)m.push({accion:'Cambió el PIN'});
-    RM.config.meseros=mes;RM.config.comision=com;if(h)RM.config.pin=h;
+    RM.config.meseros=mes;if(h)RM.config.pin=h;
   },()=>m,'Ajustes guardados');$('aPin').value='';
 };
 async function pintarMovs(){

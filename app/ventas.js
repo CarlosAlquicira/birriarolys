@@ -6,10 +6,15 @@ const corta=(f,o)=>new Date(f).toLocaleDateString('es-MX',{timeZone:'UTC',day:'n
 const barras=(L,cl)=>{const m=Math.max(1,...L.map(x=>x[1]));return L.map(([n,t])=>`<div class="bar"><div><span>${esc(n)}</span><span>${redondo(t)}</span></div><div><i class="${cl}" style="width:${t/m*100}%"></i></div></div>`).join('')||'<p class="gris">Sin ventas.</p>';};
 const cu=(n,s)=>n+' '+s+(n===1?'':'s');
 const kpi=(a,b,c)=>`<div class="tarj"><p>${a}</p><p class="anton">${b}</p><p>${c}</p></div>`;
+// Lo capturado hasta el 26 de diciembre de 2026 iba con otra comisión. Aquí pasa a lo que Uber depositó:
+// depósito real entre lo registrado, mes por mes, con datos de Uber Eats Manager. Antes de 2025 no hay dato.
+const DEP={'2025-01':.784,'2025-02':.86,'2025-03':.828,'2025-04':.884,'2025-05':.915,'2025-06':.925,'2025-07':.904,'2025-08':.915,'2025-09':.883,'2025-10':.895,'2025-11':.894,'2025-12':.87,'2026-01':.841,'2026-02':.832,'2026-03':.852,'2026-04':.807,'2026-05':.849,'2026-06':.788,'2026-07':.692,'2026-08':.674,'2026-09':.668,'2026-10':.748,'2026-11':.711,'2026-12':.693};
+const dep=f=>f<'2026-12-27'&&DEP[f.slice(0,7)]||1;
+function ajustar(d){(d.h||[]).forEach(r=>r[2]=(r[2]||0)*dep(r[0]));(d.d||[]).forEach(r=>{if(r[1]==='U')r[3]*=dep(r[0]);});return d;}
 function hoy(){
   if(!$('vH'))return;const T=Object.values(comandas),u=T.filter(Caja.esUE),l=T.filter(c=>!Caja.esUE(c)),t=c=>c.total,P={};
   T.forEach(c=>Caja.personas(c).forEach(p=>(p.items||[]).forEach(i=>P[i.nombre]=(P[i.nombre]||0)+(+i.subtotal||0))));
-  $('vH').innerHTML=`<div class="kpi">${kpi('Ventas de hoy',redondo(Caja.suma(T,t)),cu(T.length,'comanda'))}${kpi('Local',redondo(Caja.suma(l,t)),cu(l.length,'comanda'))}${kpi('Uber',redondo(Caja.suma(u,t)),cu(u.length,'pedido')+', sin comisión')}${kpi('Por cobrar',redondo(Caja.suma(l.filter(c=>!c.cobro),t)),cu(l.filter(c=>!c.cobro).length,'mesa'))}</div>`;
+  $('vH').innerHTML=`<div class="kpi">${kpi('Ventas de hoy',redondo(Caja.suma(T,t)),cu(T.length,'comanda'))}${kpi('Local',redondo(Caja.suma(l,t)),cu(l.length,'comanda'))}${kpi('Uber',redondo(Caja.suma(u,t)),cu(u.length,'pedido')+', depósito estimado')}${kpi('Por cobrar',redondo(Caja.suma(l.filter(c=>!c.cobro),t)),cu(l.filter(c=>!c.cobro).length,'mesa'))}</div>`;
 }
 function periodo(){
   const D=H.d,f=D.reduce((m,r)=>r[0]>m?r[0]:m,''),sum=L=>L.reduce((a,r)=>({n:a.n+r[2],t:a.t+r[3]}),{n:0,t:0}),en=(a,b)=>D.filter(r=>r[0]>=a&&r[0]<=b);
@@ -54,7 +59,7 @@ function largo(){
   const D=diario(),f=D[D.length-1].f,y=+f.slice(0,4),sum=L=>L.reduce((s,r)=>({l:s.l+r.l,a:s.a+r.a,o:s.o+(r.o||0),c:s.c+r.c}),{l:0,a:0,o:0,c:0}),A={},M={};
   D.forEach(r=>{(A[r.f.slice(0,4)]=A[r.f.slice(0,4)]||[]).push(r);if(per==='todo'||r.f>=y+'-01-01'){const x=M[r.f.slice(0,7)]=M[r.f.slice(0,7)]||{L:0,U:0};x.L+=r.l;x.U+=r.a;}});
   const X=sum(D.filter(r=>r.f>=y+'-01-01')),P=sum(D.filter(r=>r.f>=(y-1)+'-01-01'&&r.f<=(y-1)+f.slice(4))),v=X.l+X.a,pv=P.l+P.a,w=Object.entries(M).sort((a,b)=>a[0]<b[0]?-1:1);
-  const nota='<p class="gris">Hasta mayo de 2026 viene de Wansoft y desde junio de su registro. Wansoft separó las apps desde febrero de 2023. Las ventas de apps van sin comisión, y el porcentaje cambió con los años, así que las órdenes comparan mejor que los pesos. Del 25 al 31 de mayo de 2026 no hay número de órdenes.</p>';
+  const nota='<p class="gris">Hasta mayo de 2026 viene de Wansoft y desde junio de su registro. Wansoft separó las apps desde febrero de 2023. Las ventas de apps son lo que depositó Uber desde enero de 2025. Antes no hay dato de depósitos y van sin la comisión que se usaba, así que contra esos años las órdenes comparan mejor que los pesos. Del 25 al 31 de mayo de 2026 no hay número de órdenes.</p>';
   const tit=per==='ano'?`<p>${y} hasta el ${corta(f,{month:'long'})}, contra las mismas fechas de ${y-1}.</p><div class="kpi">${kpi('Ventas',redondo(v),cam(v,pv)+' contra '+redondo(pv))}${kpi('Órdenes',X.o.toLocaleString('es-MX'),cam(X.o,P.o)+' contra '+P.o.toLocaleString('es-MX'))}${kpi('Ticket',redondo(X.c/(X.o||1)),cam(X.c/(X.o||1),P.c/(P.o||1))+' contra '+redondo(P.c/(P.o||1)))}${kpi('De apps',Math.round(X.a/(v||1)*100)+'%','Eran '+Math.round(P.a/(pv||1)*100)+'%')}</div>`:'';
   const tabla=per==='todo'?`<div class="tarj pad"><h2>Por año</h2><div class="anos"><div><b>Año</b><b>Ventas</b><b>Órdenes</b><b>Ticket</b></div>${Object.entries(A).sort((a,b)=>b[0]-a[0]).map(([k,L])=>{const s=sum(L);return`<div><span>${k}</span><span>${redondo(s.l+s.a)}</span><span>${s.o.toLocaleString('es-MX')}</span><span>${redondo(s.c/(s.o||1))}</span></div>`;}).join('')}</div><p class="gris" style="margin-top:10px">Empieza el ${corta(D[0].f,{month:'long',year:'numeric'})}. ${y} va hasta el ${corta(f,{month:'long'})}.</p></div>`:'';
   return tit+grafica(w,'Ventas por mes',(k,l)=>mesT(k,l?{month:'long'}:{}),'Apps')+tabla+nota;
@@ -67,13 +72,13 @@ function hist(){
   H.d.forEach(r=>{const t=Date.parse(r[0]),w=new Date(t).getUTCDay(),k=iso(t-(w+6)%7*dia);W[k]=W[k]||{L:0,U:0};W[k][r[1]]+=r[3];DS[w]=DS[w]||{t:0,f:new Set()};DS[w].t+=r[3];DS[w].f.add(r[0]);});
   H.p.forEach(r=>{if(r[0]>=p.a&&r[0]<=p.f)P[r[1]]=(P[r[1]]||0)+r[3];});
   let w=Object.entries(W).sort((a,b)=>a[0]<b[0]?-1:1);w=w.slice(-16);
-  return`<p>Del ${corta(p.a)} al ${corta(p.f,{month:'long'})}, el último día con corte.</p><div class="kpi">${kpi('Ventas',redondo(p.tot.t),c===null?p.txt:(c>0?'+':'')+c.toFixed(1)+'% '+p.txt)}${kpi('Pedidos',p.tot.n.toLocaleString('es-MX'),'Local y Uber')}${kpi('Ticket en local',redondo(p.loc.t/(p.loc.n||1)),'Por mesa')}${kpi('Ticket en Uber',redondo(p.ub.t/(p.ub.n||1)),'Ya sin comisión')}</div>
+  return`<p>Del ${corta(p.a)} al ${corta(p.f,{month:'long'})}, el último día con corte.</p><div class="kpi">${kpi('Ventas',redondo(p.tot.t),c===null?p.txt:(c>0?'+':'')+c.toFixed(1)+'% '+p.txt)}${kpi('Pedidos',p.tot.n.toLocaleString('es-MX'),'Local y Uber')}${kpi('Ticket en local',redondo(p.loc.t/(p.loc.n||1)),'Por mesa')}${kpi('Ticket en Uber',redondo(p.ub.t/(p.ub.n||1)),'Lo que deposita Uber')}</div>
   ${grafica(w,'Ventas por semana',(k,l)=>(l?'Semana del ':'')+corta(k),'Uber Eats')}
   <div class="cols"><div class="tarj pad"><h2>Promedio por día</h2><p class="gris">Desde junio, solo días con ventas.</p>${barras([[1,'Lunes'],[3,'Miércoles'],[4,'Jueves'],[5,'Viernes'],[6,'Sábado'],[0,'Domingo']].filter(x=>DS[x[0]]).map(([n,t])=>[t,DS[n].t/DS[n].f.size]),'uc')}</div><div class="tarj pad"><h2>Lo que más vende</h2><p class="gris">En pesos, en el periodo elegido.</p>${barras(Object.entries(P).sort((a,b)=>b[1]-a[1]).slice(0,8),'lc')}</div></div>`;
 }
 async function traer(){
   if(!VENTAS_URL||cargando)return;cargando=true;error='';
-  try{let r,d;try{r=await fetch(VENTAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({clave:App.clave})});d=await r.json();}catch(e){throw new Error('Sheets no respondió.');}if(!d.ok)throw new Error(d.error||'');H=d;}catch(e){error=e.message;}
+  try{let r,d;try{r=await fetch(VENTAS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({clave:App.clave})});d=await r.json();}catch(e){throw new Error('Sheets no respondió.');}if(!d.ok)throw new Error(d.error||'');H=ajustar(d);}catch(e){error=e.message;}
   cargando=false;if(App.vista==='ventas'&&App.dentro)pintar(true);
 }
 function pintar(ya){
