@@ -150,3 +150,4 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 }
 @media(prefers-reduced-motion:no-preference){.btn:active,.chip:active,.prod:active{transform:scale(.98)}}
 .anos>div{display:grid;grid-template-columns:.7fr 1.2fr 1fr 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--linea);text-align:right;font-size:17px}.anos>div:last-child{border:0}.anos>div>:first-child{text-align:left;font-weight:700}
+.vamos{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}.vamos .tarj{padding:16px 18px}.vamos .gris::first-letter{text-transform:uppercase}.vamos h3{margin:0;font-size:18px}.vamos .anton{font-size:34px;line-height:1.15;margin:6px 0 4px}.vamos .pace{margin-top:12px;padding-top:12px;border-top:1px solid var(--linea)}.vamos .pace b{font-size:20px}.sube{color:#0F5C2E}.baja{color:var(--tinta-roja)}

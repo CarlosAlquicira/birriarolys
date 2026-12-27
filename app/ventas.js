@@ -24,6 +24,26 @@ function diario(){
   H.d.forEach(([f,c,n,t])=>{const x=m[f]=m[f]||{f,l:0,a:0,o:0,c:0};x[c==='L'?'l':'a']+=t;x.o+=n;x.c+=t;});
   return Object.values(m).sort((a,b)=>a.f<b.f?-1:1);
 }
+// Avance hasta el último día con corte contra el mismo avance anterior. El pace suma lo que falta con el promedio de cada día de la semana en 8 semanas
+const avance=(diario) => {
+  if (!diario.length) return [];
+  const dia = 864e5, iso = (t) => new Date(t).toISOString().slice(0, 10), T = {};
+  for (const r of diario) T[r.fecha] = (T[r.fecha] || 0) + r.local + r.apps;
+  const hasta = Object.keys(T).sort().pop(), h = Date.parse(hasta), [a, m, d] = hasta.split('-').map(Number), ds = (t) => new Date(t).getUTCDay();
+  const suma = (x, y) => { let s = 0; for (let t = x; t <= y; t += dia) s += T[iso(t)] || 0; return s; };
+  const tipico = [0, 0, 0, 0, 0, 0, 0]; for (let i = 0; i < 56; i++) tipico[ds(h - i * dia)] += (T[iso(h - i * dia)] || 0) / 8;
+  const falta = (fin) => { let s = 0; for (let t = h + dia; t <= fin; t += dia) s += tipico[ds(t)]; return s; };
+  const u = (y, k, n) => Date.UTC(y, k, Math.min(n, new Date(Date.UTC(y, k + 1, 0)).getUTCDate())), lunes = h - (ds(h) + 6) % 7 * dia, pm = new Date(Date.UTC(a, m - 2, 1)), py = pm.getUTCFullYear(), pk = pm.getUTCMonth();
+  return [['dia', h, h, h - 7 * dia, h - 7 * dia], ['semana', lunes, lunes + 6 * dia, lunes - 7 * dia, h - 7 * dia, lunes - dia], ['mes', u(a, m - 1, 1), u(a, m - 1, 31), u(py, pk, 1), u(py, pk, d), u(py, pk, 31)], ['anio', u(a, 0, 1), u(a, 11, 31), u(a - 1, 0, 1), u(a - 1, m - 1, d), u(a - 1, 11, 31)]].map(([id, ini, fin, pi, pf, pc]) => {
+    const venta = suma(ini, h), antes = suma(pi, pf), cierre = pc ? venta + falta(fin) : null, antesCierre = pc ? suma(pi, pc) : null, cam = (x, y) => y ? (x / y - 1) * 100 : null;
+    return {id, desde: iso(ini), hasta, venta, antesDesde: iso(pi), antesHasta: iso(pf), antes, cambioPct: cam(venta, antes), cierre, antesCierre, cierrePct: pc ? cam(cierre, antesCierre) : null};
+  });
+};
+const rango=(a,b)=>a===b?new Date(a).toLocaleDateString('es-MX',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long'}):a.slice(5,7)===b.slice(5,7)?'del '+Number(a.slice(8))+' al '+corta(b,{month:'long'}):'del '+corta(a)+' al '+corta(b);
+function vamos(){
+  const N={dia:['Último día','Mismo día de la semana pasada'],semana:['Semana','Mismo avance','la semana pasada'],mes:['Mes','Mismo avance','el mes pasado'],anio:['Año','Mismo avance','el año pasado']},c=n=>n==null?'':`<b class="${n<0?'baja':'sube'}">${n>0?'+':''}${n.toFixed(1)}%</b> `;
+  return`<h2>Cómo vamos</h2><div class="vamos">${avance(diario().map(r=>({fecha:r.f,local:r.l,apps:r.a}))).map(r=>{const t=N[r.id];return`<div class="tarj"><h3>${t[0]}</h3><p class="gris">${rango(r.desde,r.hasta)}</p><p class="anton">${redondo(r.venta)}</p><p>${c(r.cambioPct)}contra ${redondo(r.antes)}</p><p class="gris">${t[1]}, ${rango(r.antesDesde,r.antesHasta)}</p>${r.cierre==null?'':`<p class="pace">Pace de cierre: <b>${redondo(r.cierre)}</b></p><p>${c(r.cierrePct)}contra ${redondo(r.antesCierre)}</p><p class="gris">Lo que cerró ${t[2]}</p>`}</div>`;}).join('')}</div><p class="gris">El pace suma lo vendido más lo que falta del periodo, con el promedio de cada día de la semana en las últimas 8 semanas.</p>`;
+}
 const cam=(a,b)=>b?(a>=b?'+':'')+((a/b-1)*100).toFixed(1)+'%':'';
 const mesT=(k,o)=>new Date(k+'-15').toLocaleDateString('es-MX',{timeZone:'UTC',month:'short',year:'numeric',...o});
 function grafica(w,titulo,nom,pie){
@@ -57,7 +77,7 @@ async function traer(){
   cargando=false;if(App.vista==='ventas'&&App.dentro)pintar(true);
 }
 function pintar(ya){
-  v.innerHTML=`<header class="tit"><h1>Ventas</h1><p>Hoy en vivo y lo que ya tiene corte.</p>${H?`<div class="chips">${[['4s','4 semanas'],['mes','Este mes'],['ano','Este año'],['todo','Historial']].map(([k,t])=>`<button class="chip" data-p="${k}" aria-pressed="${k===per}">${t}</button>`).join('')}</div>`:''}</header><div id="vH"></div>${hist()}`;hoy();if(!ya)traer();
+  v.innerHTML=`<header class="tit"><h1>Ventas</h1><p>Hoy en vivo y lo que ya tiene corte.</p></header><div id="vH"></div>${H&&H.d.length?vamos():''}${H?`<div class="chips">${[['4s','4 semanas'],['mes','Este mes'],['ano','Este año'],['todo','Historial']].map(([k,t])=>`<button class="chip" data-p="${k}" aria-pressed="${k===per}">${t}</button>`).join('')}</div>`:''}${hist()}`;hoy();if(!ya)traer();
 }
 v.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p){per=b.dataset.p;sel=null;pintar(true);}else if(b.dataset.s){sel=b.dataset.s;const y=scrollY;pintar(true);scrollTo(0,y);v.querySelector(`[data-s="${sel}"]`).focus({preventScroll:true});}else if('re'in b.dataset)pintar();});
 return App.vistas.ventas={pintar:()=>pintar(),hoy};
