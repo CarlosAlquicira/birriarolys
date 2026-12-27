@@ -71,29 +71,23 @@ function registrar(){
 }
 function compras(){
   const L=todos('gasto').filter(g=>g.fecha.startsWith(mes)).sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.id.localeCompare(a.id)),T=L.reduce((a,g)=>a+g.m,0),C={};L.forEach(g=>C[g.cat]=(C[g.cat]||0)+g.m);const x=cuentas(mes).x;
-  return elMes()+(L.length?`<div class="tarj pad"><h2>${pesos(T)}</h2><p class="gris">${L.length} registros. Comida y empaque: ${pesos(cuentas(mes).comidaR)}.</p>${Object.entries(C).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<div class="bar"><div><span>${esc(c)}</span><span>${pesos(n)}</span></div><div><i style="width:${n/T*100}%;background:var(--marca)"></i></div></div>`).join('')}</div>
+  return elMes()+insumosCambio()+(L.length?`<div class="tarj pad"><h2>${pesos(T)}</h2><p class="gris">${L.length} registros. Comida y empaque: ${pesos(cuentas(mes).comidaR)}.</p>${Object.entries(C).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<div class="bar"><div><span>${esc(c)}</span><span>${pesos(n)}</span></div><div><i style="width:${n/T*100}%;background:var(--marca)"></i></div></div>`).join('')}</div>
   <div class="tarj pad"><div class="fila"><span class="crece"><b>Ya están todas las compras de este mes</b><span class="gris" style="display:block">Al marcar Sí, el resultado usa lo que de verdad gastaron y no el estimado de las recetas.</span></span><button class="disp" role="switch" style="flex:0 0 72px" aria-checked="${x.ok}" data-g="ok" aria-label="Compras completas">${x.ok?'Sí':'No'}</button></div></div><div class="tarj">${L.map(fila).join('')}</div>`:`<div class="tarj vacio">No hay compras en ${nomMes(mes)}.</div>`);
 }
 function ponVenta(x){const id='G-V'+x.mes;poner([{id,r:[id,'venta',[x.mes,x.local,x.uber,x.bruto,x.receta,x.ok?1:0].join('|'),RM.r2(x.local+x.uber)]}]);}
-function precios(){
-  const c=cuentas(mes),P=Costos.lista(),f=c.factor,ub=Costos.uber()/100,ta=CON_TARJETA*TERMINAL,neto=c.x.local*(1-ta)+c.x.uber,sube=x=>neto?x/neto:0,ins=Costos.insumos(),U={};
-  todos('gasto').filter(g=>g.ins&&g.cant).sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(g=>U[g.ins]=g);
+function insumosCambio(){
+  const ins=Costos.insumos(),U={};todos('gasto').filter(g=>g.ins&&g.cant).sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(g=>U[g.ins]=g);
   const cam=Object.values(U).map(g=>{const i=ins.find(x=>x.id===g.ins);return i&&{i,g,antes:i.porCompra,hoy:g.m/g.cant};}).filter(x=>x&&x.antes>=0&&Math.abs(x.hoy-x.antes)>.005);
-  const L=P.filter(p=>p.local).map(p=>{const k=p.costo*f,pct=k/p.local,q=p.local*(1-ta)-k,qu=p.uber?p.uber*(1-ub)-k:null;return{...p,k,pct,q,qu,par:Math.ceil(p.local*(1-ta)/(1-ub))};}).sort((a,b)=>b.pct-a.pct);
-  return elMes()+`${c.entra?`<div class="tarj pad"><h2>${c.res<0?'Vendiendo lo mismo, faltaría subir '+pc(sube(-c.res)):'Los precios alcanzan para los gastos'}</h2><p>${c.res<0?`Eso tendrían que subir todos los precios en ${nomMes(mes)} para no perder, si nadie dejara de comprar.`:`En ${nomMes(mes)} quedaron ${redondo(c.res)} antes del sueldo.`}${c.meta&&c.res<c.meta?` Para pagar también el sueldo de Chucho, ${pc(sube(c.meta-c.res))}.`:''}</p></div>`:''}
-  <p class="nota">${c.real?`En ${nomMes(mes)} la comida costó ${pc(Math.abs(f-1))} ${f>=1?'más':'menos'} que en las recetas. Los costos de abajo ya lo incluyen.`:'Costos según las recetas. Cuando marquen un mes con todas sus compras, se ajustan con lo que de verdad gastaron.'}</p>
-  ${cam.length?`<div class="tarj pad"><h2>Insumos que cambiaron</h2>${cam.map(x=>`<div class="sum" style="align-items:center"><span>${esc(x.i.n)}<small class="gris" style="display:block">En recetas ${pesos(x.antes)}. Pagaron ${pesos(x.hoy)} por ${esc(x.i.por)}</small></span><button class="btn" data-ins="${esc(x.i.id)}" data-pr="${x.hoy}">Usar</button></div>`).join('')}</div>`:''}
-  <div class="tarj">${L.map(p=>`<div class="gpr"><div class="fila"><b class="crece">${esc(p.n)}</b><span class="eti ${p.pct>.4?'nueva':p.pct>.32?'cobrar':'ok'}">${p.pct>.4?'Barato':p.pct>.32?'Justo':'Buen margen'}</span></div><p>Local ${pesos(p.local)}. Cuesta ${pesos(p.k)}, el ${pc(p.pct)}, y quedan <b>${redondo(p.q)}</b>.</p>${p.pct>.4&&!/refresco/i.test(p.n)?`<p>Para que la comida sea 40%, ${pesos(Math.ceil(p.k/.4))}.</p>`:''}${p.uber?`<p>Uber ${pesos(p.uber)}. Quedan <b class="${p.qu<0?'baja':''}">${redondo(p.qu)}</b>.${p.qu<p.q?` Para ganar lo mismo que en el local, ${pesos(p.par)}.`:''}</p>`:''}</div>`).join('')}</div>
-  <p class="gris">Barato es cuando la comida pasa del 40% del precio del local; justo, del 32%. Es una guía, no dice cuánto aguanta el cliente.</p>`;
+  return cam.length?`<div class="tarj pad"><h2>Insumos que cambiaron</h2>${cam.map(x=>`<div class="sum" style="align-items:center"><span>${esc(x.i.n)}<small class="gris" style="display:block">En recetas ${pesos(x.antes)}. Pagaron ${pesos(x.hoy)} por ${esc(x.i.por)}</small></span><button class="btn" data-ins="${esc(x.i.id)}" data-pr="${x.hoy}">Usar</button></div>`).join('')}</div>`:'';
 }
 function pintar(){
   if(App.vista!=='gastos'||!App.dentro)return;
-  v.innerHTML=`<header class="tit"><h1>Gastos</h1><div id="gEst" class="gest" role="status"></div></header><div class="chips gtab">${[['registrar','Registrar'],['compras','Compras'],['precios','Precios']].map(([k,t])=>`<button class="chip" data-tab="${k}" aria-pressed="${k===tab}">${t}</button>`).join('')}${PRUEBA?'':'<a class="chip" href="panel.html#dinero" style="text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:center">Gastos fijos y resultado</a>'}</div>${{registrar,compras,precios}[tab]()}`;estado();
+  v.innerHTML=`<header class="tit"><h1>Gastos</h1><div id="gEst" class="gest" role="status"></div></header><div class="chips gtab">${[['registrar','Registrar'],['compras','Compras']].map(([k,t])=>`<button class="chip" data-tab="${k}" aria-pressed="${k===tab}">${t}</button>`).join('')}${PRUEBA?'':'<a class="chip" href="panel.html#dinero" style="text-decoration:none;color:inherit;display:flex;align-items:center;justify-content:center">Gastos fijos, resultado y precios</a>'}</div>${{registrar,compras}[tab]()}`;estado();
 }
 v.addEventListener('change',e=>{if(e.target.id==='gMes'){mes=e.target.value;pintar();}});
 v.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.tab){tab=d.tab;editar=null;if(/precios/.test(tab)&&mes===hoy().slice(0,7)){const x=todos('venta').map(x=>x.mes).filter(m=>m<mes).sort().pop();if(x)mes=x;}pintar();scrollTo(0,0);}
+  if(d.tab){tab=d.tab;editar=null;pintar();scrollTo(0,0);}
   else if(d.cat||d.pago||d.puso){const k=d.cat?'cat':d.pago?'pago':'puso';if(d.cat)cat=d.cat;else if(d.pago)pago=d.pago;else puso=d.puso;v.querySelectorAll('[data-'+k+']').forEach(x=>x.setAttribute('aria-pressed',x===b));}
   else if(d.ed){editar=d.ed;tab='registrar';pintar();scrollTo(0,0);}
   else if(d.bo){const g=todos('gasto').find(x=>x.id===d.bo);if(g&&confirm('Borrar este registro de '+pesos(g.m)+'?')){editar=null;tab='compras';mes=g.fecha.slice(0,7);poner([{id:g.id,que:(g.que||g.cat)+' '+pesos(g.m)}]);}}

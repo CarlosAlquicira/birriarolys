@@ -51,7 +51,7 @@ function dibuja(){dibujos.forEach(([n,f],i)=>document.querySelectorAll('[data-dr
 const PERI={mes:['al mes',1],bimestre:['al bimestre',.5],quincena:['a la quincena',2],semana:['a la semana',52/12],anio:['al año',1/12],meta:['al mes, aún no se paga',0]};
 const TIPOS={sueldo:'Sueldos',renta:'Renta',servicio:'Servicios y otros pagos',equipo:'Equipo y reparaciones',propina:'Propinas que pone la casa',otro:'Otros'};
 const COMIDA=['Carne','Tortillas','Queso','Verdura y chiles','Abarrotes','Bebidas','Empaque'];
-let base=[],pend=[],cfg={tarjeta:3.5},mes='',sim={l:0,u:0,c:0},guardando=false;
+let PRE=[],base=[],pend=[],cfg={tarjeta:3.5},mes='',sim={l:0,u:0,c:0},guardando=false;
 const tipoDe=n=>/renta/i.test(n)?'renta':/persona|sueldo|cociner|meser|ayudante/i.test(n)?'sueldo':/propina/i.test(n)?'propina':/repara|equipo|refri|estufa|picadora/i.test(n)?'equipo':/luz|agua|gas|internet|filtro|chatgpt|tel[eé]fono|gasolina/i.test(n)?'servicio':'otro';
 const fijo=r=>{const[n,p,d,h,,t,c,k]=String(r[2]).split('|');return{id:r[0],m:+r[3]||0,n,per:PERI[p]?p:'mes',desde:d||'',hasta:h||'',tipo:TIPOS[t]?t:tipoDe(n),costo:+c||0,meses:+k||0};};
 const aFila=f=>[f.id,'fijo',[limpio(f.n),f.per,f.desde,f.hasta,limpio(lee(Q)),f.tipo,f.costo||'',f.meses||''].join('|'),f.m];
@@ -76,7 +76,7 @@ function cuentas(m,L=aplicar(base,pend),s={l:0,u:0,c:0}){
   const F=de(L,'fijo',fijo).filter(f=>activo(f,m)),fijos=F.reduce((a,f)=>a+alMes(f),0),meta=F.filter(f=>f.per==='meta').reduce((a,f)=>a+f.m,0);
   const entra=local+uber,queda=entra-comida-terminal,gasto=fijos+otros,n=x.length*k,dias=new Set(x.map(r=>r.fecha)).size,mar=entra?queda/entra:0;
   const ped=q=>entra&&mar>0&&dias?q/mar/entra*(x.length/dias):null;
-  return{m,parcial,hasta:av&&av.hasta,local,uber,entra,comida,real,comprada,terminal,F,fijos,meta,otros,queda,gasto,res:queda-gasto,mar,n,pedDia:dias?x.length/dias:0,prop,propT,propCom:propT*tasa,tasa,para0:mar>0?gasto/mar:null,paraS:mar>0?(gasto+meta)/mar:null,ped0:ped(gasto),pedS:ped(gasto+meta)};
+  return{m,parcial,hasta:av&&av.hasta,local,uber,entra,comida,real,comprada,terminal,F,fijos,meta,otros,queda,gasto,res:queda-gasto,receta,parte,app,mar,n,pedDia:dias?x.length/dias:0,prop,propT,propCom:propT*tasa,tasa,para0:mar>0?gasto/mar:null,paraS:mar>0?(gasto+meta)/mar:null,ped0:ped(gasto),pedS:ped(gasto+meta)};
 }
 const meses=()=>[...new Set(V.map(r=>r.fecha.slice(0,7)))].sort();
 
@@ -89,7 +89,8 @@ function resumen(){
   <a class="rk" href="#ventas"><h2>${nm[0].toUpperCase()+nm.slice(1)} ${c.parcial?'cerraría en':'cerró en'}</h2><p class="anton">${redondo(a.cierre)}</p><p><b class="${a.cierrePct<0?'baja':'sube'}">${sig(a.cierrePct||0)}</b> contra el mes pasado</p></a>
   <a class="rk" href="#dinero"><h2>${c.res<0?'Faltaría para no perder':'Quedaría en el mes'}</h2><p class="anton ${c.res<0?'baja':'sube'}">${redondo(Math.abs(c.res))}</p><p>Antes del sueldo de Chucho</p></a>
   <a class="rk" href="#dinero"><h2>Punto de equilibrio</h2><p class="anton">${pc(av)}</p><div class="avan"><i style="width:${Math.min(100,av*100)}%"></i></div><p>${c.ped0?`${Math.round(c.pedDia)} pedidos al día de ${Math.ceil(c.ped0)}`:'Sin dato'}</p></a>`;
-  const A=[...document.querySelectorAll('#v-resumen .rl-rec article')],b=$('masRec');A.forEach((x,i)=>x.hidden=i>2);b.hidden=A.length<4;b.textContent='Ver las '+A.length;b.onclick=()=>{A.forEach(x=>x.hidden=false);b.hidden=true;};
+  const R=document.querySelector('#v-resumen .rl-rec');R.querySelectorAll('.deP').forEach(x=>x.remove());oportunidades().filter(o=>o.v>=500).slice(0,2).reverse().forEach(o=>{const t=document.createElement('template');t.innerHTML=tarjO(o);const a=t.content.firstChild;a.className='deP';a.insertAdjacentHTML('beforeend','<a href="#precios" style="color:inherit">Ver precios</a>');R.prepend(a);});
+  const A=[...R.querySelectorAll('article')],b=$('masRec');A.forEach((x,i)=>x.hidden=i>2);b.hidden=A.length<4;b.textContent='Ver las '+A.length;b.onclick=()=>{A.forEach(x=>x.hidden=false);b.hidden=true;};
 }
 
 // ── Dinero ──
@@ -167,7 +168,63 @@ async function guardar(){
   }catch(e){toast('No se guardó. '+e.message,true);}
   finally{guardando=false;dinero();resumen();}
 }
-function tomar(d){base=d.tablas.Renglones.filter(r=>['gasto','fijo','venta'].includes(r[1]));cfg=d.cfg;}
+function tomar(d){base=d.tablas.Renglones.filter(r=>['gasto','fijo','venta'].includes(r[1]));cfg=d.cfg;const n=v=>v===''||v==null?0:Number(v)||0;PRE=d.tablas.Platillos.map(p=>({id:p[0],n:String(p[1]).replace('Consome','Consomé'),local:n(p[2]),uber:n(p[3]),ml:String(p[6]),mu:String(p[7])}));}
+
+// ── Precios: costo, lo que queda, volumen y competencia en un solo lugar ──
+let PD=null,canal='uber',nuevos={uber:{},local:{}};
+const med=l=>{const a=[...l].sort((x,y)=>x-y),n=a.length>>1;return a.length?a.length%2?a[n]:(a[n-1]+a[n])/2:null;};
+const ESTADO={subir:['Subir','sub'],probar:['A prueba','pro'],no:['No subir','baj'],costo:['Revisar costo','baj'],ok:['Mantener','ok']};
+// Hasta 40% de lo que entra en comida es buen margen, hasta 50% es justo, más de eso es bajo
+const nivel=x=>x>.5?['Margen bajo',2]:x>.4?['Margen justo',1]:['Buen margen',0];
+function precios(can){
+  const G=n=>dash.data(n).data||[],ins=G('costoinsumos'),R=G('costorenglones'),P=G('costoplatillos'),pr=G('productos'),conf=Object.fromEntries(G('costoconfig').map(c=>[c.dato,c.valor])),U={},deQ=(id,t)=>R.filter(x=>x.de===id&&x.tipo===t&&x.ref);
+  if(!P.length)return[];
+  ins.forEach(i=>U[i.id]=i.cantidad?i.costo/i.cantidad:0);
+  G('costopreps').forEach(p=>{const t=deQ(p.id,'ing').reduce((a,x)=>a+(U[x.ref]||0)*x.cantidad,0)*(1+p.merma/100);G('costosalidas').filter(x=>x.prep===p.id).forEach(x=>U[x.id]=t*x.pct/100/x.rinde);});
+  // carne: lo que cuesta la carne que la receta pone dentro del consomé
+  const consome=id=>/consom/i.test((P.find(p=>p.id===id)||{}).nombre||'');
+  const parte=(id,cam={})=>{let a=0,e=0,c=0;deQ(id,'ing').forEach(x=>{if(P.some(p=>p.id===x.ref)){const y=parte(x.ref,cam);a+=y.a*x.cantidad;e+=y.e*x.cantidad;c+=y.c*x.cantidad;return;}const z=cam[x.ref],v=(z?U[z[0]]*z[1]:U[x.ref]||0)*x.cantidad;a+=v;if(x.ref==='CARNE'&&consome(id))c+=v;});deQ(id,'emp').forEach(x=>e+=(U[x.ref]||0)*x.cantidad);return{a,e,c};};
+  const M=meses(),cr=M.map(m=>cuentas(m,base)).filter(c=>c.real&&!c.parcial).pop(),f=cr&&cr.receta?cr.comprada/cr.receta:1,ult=cuentas(M[M.length-1],base),mer=1+(conf.merma||0)/100;
+  const neto=can==='uber'?1/ult.app:1-ult.parte*ult.tasa,sube=can==='uber'?(PD&&PD.sube||.6):neto;
+  const hasta=pr.reduce((m,x)=>x.fecha>m?x.fecha:m,''),desde=hasta?new Date(Date.parse(hasta)-27*864e5).toISOString().slice(0,10):'',V28={};pr.forEach(x=>{if(x.fecha>=desde&&(x.canal==='Uber Eats')===(can==='uber'))V28[x.producto]=(V28[x.producto]||0)+x.cantidad;});
+  const lista=PRE.map(p=>({id:p.id,n:p.n,precio:can==='uber'?p.uber:p.local,menu:can==='uber'?p.mu:p.ml,cam:{},de:p.id}));
+  (PD&&PD.extra||[]).forEach(x=>{const b=lista.find(l=>l.id===x.de);if(b)lista.push({...b,id:x.id,n:x.n,menu:x.menu,cam:x.cambia});});
+  return lista.filter(l=>l.precio).map(l=>{
+    const q=parte(l.de,l.cam),costo=(q.a*mer+q.e)*f,info=(PD&&PD[can]||{})[l.id]||{},C=info.comp||[],m=med(C.map(x=>x[1])),pos=m?l.precio/m-1:null,entra=l.precio*neto,pct=costo/entra,nv=nivel(pct),pz=(V28[l.menu]||0)*365/12/28,prop=info.prop>l.precio?info.prop:0;
+    const est=pos!==null&&pos>.05?(nv[1]?'no':'ok'):pos!==null&&C.length>1?(prop&&(nv[1]===2||pos<-.03)?'subir':'ok'):prop?'probar':nv[1]===2?'costo':'ok';
+    const u=nuevos[can][l.id],nuevo=u===undefined?(est==='subir'||est==='probar'?prop:0):u,deja=entra-costo,gana=nuevo?pz*(nuevo-l.precio)*sube:0,dejaN=deja+(nuevo?(nuevo-l.precio)*sube:0);
+    return{...l,costo,entra,deja,pct,nv,comp:C,m,pos,pz,est,nuevo,gana,dejaN,aguanta:nuevo>l.precio&&deja>0?1-deja/dejaN:null,carne:q.c*mer*f*pz};
+  }).sort((a,b)=>b.pz*b.precio-a.pz*a.precio);
+}
+function oportunidades(){
+  const u=precios('uber'),l=precios('local'),O=[],s=(L,k)=>L.reduce((a,x)=>a+x[k],0),sub=u.filter(x=>x.gana>0),loc=l.filter(x=>x.gana>0),carne=s(u,'carne')+s(l,'carne');
+  if(carne>300)O.push({v:carne,t:'Revisa si el consomé lleva carne',p:'La receta le pone carne a cada consomé, también al de los combos, pero en su menú se llama "sin carne".',h:'Pregúntenle a quien sirve. Si la lleva, quitarla ahorra esto. Si no la lleva, hay que corregir la receta y el resultado real es mejor por esa cantidad.'});
+  const top=sub.sort((a,b)=>b.gana-a.gana)[0];
+  if(top)O.push({v:s(sub,'gana'),t:'Sube '+sub.length+(sub.length===1?' precio':' precios')+' en Uber',p:'Dejan poco y están abajo o en línea con la competencia.',h:`El que más aporta es ${top.n}, de ${redondo(top.precio)} a ${redondo(top.nuevo)}: ${redondo(top.gana)} al mes.`});
+  if(loc.length)O.push({v:s(loc,'gana'),t:'Prueba '+loc.length+(loc.length===1?' precio':' precios')+' en el local',p:'Son aumentos chicos. Falta comparar con los menús de mostrador de los vecinos.',h:'Cambia primero los dos más vendidos y revisa 4 semanas.'});
+  const no=u.filter(x=>x.est==='no'&&x.pz>=10).sort((a,b)=>b.pz*b.precio-a.pz*a.precio).slice(0,3);
+  if(no.length)O.push({v:0,t:'No subas '+no.map(x=>x.n).join(', '),p:'En Uber ya cuestan más que la competencia y dejan poco.',h:'Ahí lo que ayuda es bajar el costo o darles más valor, como más consomé.'});
+  return O.sort((a,b)=>b.v-a.v);
+}
+const tarjO=o=>`<article><h3>${esc(o.t)}</h3><p class="rl-m">${esc(o.p)}</p><p>${esc(o.h)}</p>${o.v?`<p class="rl-vale">Unos ${redondo(Math.round(o.v/100)*100)} al mes</p>`:''}</article>`;
+function pintaPrecios(){
+  const L=precios(canal),d=$('precios-vivo'),O=oportunidades(),u=canal==='uber';if(!L.length){d.innerHTML='';return;}
+  const donde=x=>x.pos===null?'Sin dato':Math.abs(x.pos)<.03?'En línea':pc(Math.abs(x.pos))+(x.pos>0?' arriba':' abajo');
+  d.innerHTML=`<section class="rl-sec"><h2>Oportunidades</h2><div class="rl-rec">${O.map(tarjO).join('')}</div></section>
+  <section class="rl-sec"><div class="pt"><h2>Platillo por platillo</h2></div><div class="chips" role="group" aria-label="Canal"><button class="chip" data-can="uber" aria-pressed="${u}">Uber</button><button class="chip" data-can="local" aria-pressed="${!u}">Local</button></div>
+  <p class="rl-m">${u?`De cada $100 que paga el cliente les han quedado ${redondo(100/cuentas(meses().pop(),base).app)} después de comisión, promociones, anuncios e impuestos.`:'Ya sin la comisión de la terminal.'} Buen margen es cuando la comida se lleva hasta 40% de lo que entra; justo, hasta 50%; bajo, más de 50%. Es una guía.</p>
+  <div class="tarj" id="lpre">${L.map(x=>`<div class="ppr"><div class="ppn"><b>${esc(x.n)}</b><small>${Math.round(x.pz)?Math.round(x.pz)+' al mes':'Sin ventas en 4 semanas'}</small></div>
+   <div class="ppd"><span>Precio<b>${redondo(x.precio)}</b></span><span>Cuesta<b>${redondo(x.costo)}</b></span><span>Deja<b class="${x.deja<0?'baja':''}">${redondo(x.deja)}</b></span><span>${x.nv[0]}<b class="${['sube','','baja'][x.nv[1]]}">${pc(x.pct)}</b></span><span>${x.m?'Otros '+redondo(x.m):'Otros'}<b class="t">${donde(x)}</b></span></div>
+   <div class="ppq"><span class="est ${ESTADO[x.est][1]}">${ESTADO[x.est][0]}</span><label><span>Probar</span><span class="pre">$<input class="campo" inputmode="numeric" data-pn="${x.id}" value="${x.nuevo||''}" placeholder="${x.precio}" aria-label="Precio nuevo de ${esc(x.n)}"></span></label></div>
+   <p class="ppe" data-ef="${x.id}"></p>${x.comp.length?`<details><summary>Ver ${x.comp.length===1?'el precio':'los '+x.comp.length+' precios'} de otros</summary><p>${x.comp.map(c=>esc(c[0])+' '+redondo(c[1])).join('. ')}.</p></details>`:''}</div>`).join('')}</div>
+  <div class="alm" id="ptot" role="status"></div><p class="rl-m">Las cuentas suponen que venden lo mismo. Esto no cambia ningún precio: los del local se cambian en <a href="./#menu" style="color:inherit">Menú</a> y los de Uber en su página de Uber. ${PRE.some(p=>/combo/i.test(p.n))?'Los combos se costean sumando sus partes.':''} Combo Completo, Combo para Dos y las gringas no tienen receta, por eso no salen.</p></section>`;
+  efectos();
+}
+function efectos(){
+  const L=precios(canal);
+  L.forEach(x=>{const e=document.querySelector('[data-ef="'+x.id+'"]');if(e)e.textContent=!x.nuevo||x.nuevo===x.precio?'':x.nuevo>x.precio?`A ${redondo(x.nuevo)} deja ${redondo(x.dejaN)}${Math.round(x.gana)?', '+redondo(x.gana)+' más al mes':''}.${x.aguanta?` Conviene si no pierden más de ${pc(x.aguanta)} de los pedidos.`:''}`:`A ${redondo(x.nuevo)} deja ${redondo(x.dejaN)}.${x.dejaN>0?` Para quedar igual tendrían que vender ${pc(x.deja/x.dejaN-1)} más.`:' Perderían en cada uno.'}`;});
+  const t=L.reduce((a,x)=>a+x.gana,0);$('ptot').innerHTML=t?`Con estos precios ${t>0?'entrarían':'dejarían de entrar'} <span class="${t>0?'sube':'baja'}">${redondo(Math.abs(t))}</span> al mes en ${canal==='uber'?'Uber':'el local'}.`:'Escribe un precio para ver su efecto.';
+}
 
 // ── Navegación ──
 const VISTAS={resumen:'Resumen',dinero:'Dinero',ventas:'Ventas',platillos:'Platillos',uber:'Uber',precios:'Precios'};
@@ -177,12 +234,12 @@ function ir(){
   Object.keys(VISTAS).forEach(k=>$('v-'+k).hidden=k!==v);$('tit').textContent=VISTAS[v];
   document.querySelectorAll('#lado a').forEach(a=>a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   document.querySelectorAll('[data-subde]').forEach(e=>e.hidden=e.dataset.subde!==sub);document.querySelectorAll('[data-sub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===sub));
-  if(v==='dinero')dinero();dibuja();if(v==='resumen')resumen();scrollTo(0,0);
+  if(v==='dinero')dinero();if(v==='precios')pintaPrecios();dibuja();if(v==='resumen')resumen();scrollTo(0,0);
 }
 // La competencia y las decisiones de Uber son análisis con números privados: viven en la pestaña Panel del Sheet
 function analisis(html){
-  const t=document.createElement('template');t.innerHTML=html;
-  [['uberdentro','uber'],['competencia','precios']].forEach(([id,v])=>{const s=t.content.querySelector('#'+id),d=$('v-'+v).firstElementChild;if(s)d.replaceChildren(s);else d.innerHTML='<p class="gris">No se encontró el análisis en el Sheet.</p>';});
+  const t=document.createElement('template');t.innerHTML=html;const j=t.content.querySelector('#precios-datos');try{PD=j?JSON.parse(j.textContent):null;}catch(e){PD=null;}
+  [['uberdentro','uber'],['competencia','precios']].forEach(([id,v])=>{const s=t.content.querySelector('#'+id),d=id==='competencia'?$('precios-fijo'):$('v-'+v).firstElementChild;if(s)d.replaceChildren(s);else d.innerHTML='<p class="gris">No se encontró el análisis en el Sheet.</p>';});
 }
 async function abrir(){
   if(ocupado)return;ocupado=true;$('eIn').textContent='';$('bIn').disabled=$('act').disabled=true;$('bIn').textContent='Leyendo';$('estado').textContent='Leyendo ventas y costos';
@@ -203,6 +260,8 @@ $('subV').onclick=e=>{const b=e.target.closest('[data-sub]');if(!b)return;sub=b.
 $('v-dinero').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.mes){mes=d.mes;const y=scrollY;dinero();scrollTo(0,y);}else if(d.fi)editar(d.fi);else if(d.nuevo)editar('',d.nuevo);else if(d.g==='no'){if(confirm('Descartar los cambios sin guardar?')){pend=[];dinero();}}else if(d.g==='si')guardar();});
 $('v-dinero').addEventListener('input',e=>{const k=/^s-([luc])$/.exec(e.target.id);if(k){sim[k[1]]=+e.target.value/100;simular();}});
+$('v-precios').addEventListener('click',e=>{const b=e.target.closest('[data-can]');if(b){canal=b.dataset.can;const y=scrollY;pintaPrecios();scrollTo(0,y);}});
+$('v-precios').addEventListener('input',e=>{const k=e.target.dataset.pn;if(k){const n=cifra(e.target.value);nuevos[canal][k]=n>0?n:0;efectos();}});
 addEventListener('hashchange',ir);addEventListener('beforeunload',e=>{if(pend.length)e.preventDefault();});
 try{clave=sessionStorage.getItem(K)||'';}catch(e){}
 if(clave&&lee(Q)){$('estado').textContent='';abrir();}else entrada();
