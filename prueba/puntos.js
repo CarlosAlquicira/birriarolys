@@ -1,6 +1,7 @@
 // Puntos por compra. Por ahora solo vive en la versión de prueba.
 // Firebase: /clientes/{celular} = {nombre, alta, movs:{alta|idComanda:{ts,suma,usa,total,premio}}}. El saldo no se guarda: sale de sumar los movimientos.
-// /puntos = reglas y premios. /puntosDias/{cierre} = cuántas cuentas del día llevaron cliente.
+// /saldos/{código} = {n,p,v}: lo único que lee la página del cliente (prueba/p). El código es su link y no dice el celular.
+// /puntosPublico = las reglas sin costos. /puntos = reglas y premios. /puntosDias/{cierre} = cuántas cuentas del día llevaron cliente.
 const Puntos=(()=>{
 const BASE={pesos:10,bienvenida:20,meses:6,premios:[
   {id:'a',n:'Consomé de 300 ml',puntos:50,costo:13},{id:'b',n:'Quesabirria de maíz',puntos:50,costo:14},
@@ -18,11 +19,21 @@ const vence=ts=>{const d=new Date(ts);d.setMonth(d.getMonth()+R.meses);return+d;
 const movs=(c,sin)=>Object.entries(c&&c.movs||{}).filter(([k])=>k!==sin).map(([k,m])=>({k,...m})).sort((a,b)=>a.ts-b.ts);
 function saldo(c,sin,ahora=Date.now()){let s=0,u=0;for(const m of movs(c,sin)){if(u&&m.ts>vence(u))s=0;s+=(m.suma||0)-(m.usa||0);u=m.ts;}return u&&ahora>vence(u)?0:s;}
 const compras=(c,sin)=>movs(c,sin).filter(m=>m.k!=='alta');
+// ── Lo que ve el cliente en su link ──
+const nuevoCodigo=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghjkmnpqrstuvwxyz234567892'[b%32]).join('');
+const ultimo=c=>movs(c).reduce((a,m)=>Math.max(a,m.ts),c.alta||0);
+const resumen=c=>{const u=ultimo(c);return{n:String(c.nombre).split(' ')[0],p:saldo(c,undefined,u),v:vence(u)};};
+// El cliente como queda después de poner o quitar (null) un movimiento, y su saldo público
+function con(t,c,k,m){const n={...c,movs:{...c.movs}};if(m)n.movs[k]=m;else delete n.movs[k];return{[`clientes/${t}/movs/${k}`]:m,['saldos/'+c.codigo]:resumen(n)};}
+const publicas=()=>({pesos:R.pesos,meses:R.meses,premios:R.premios.map(({n,puntos})=>({n,puntos}))});
+const link=c=>location.origin+location.pathname.replace(/[^/]*$/,'')+'p/#'+c.codigo+(PRUEBA?'.'+new URL(App.real).host.replace(/\.firebaseio\.com$/,''):'');
+const dibujo=t=>{const q=qrcode(0,'L');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true});};
 const items=c=>Caja.personas(c).flatMap(p=>Object.values(p.items||[])).filter(Boolean);
 const premio=c=>items(c).find(i=>i.premio);
-const niveles=()=>[...new Set(R.premios.map(p=>p.puntos))].sort((a,b)=>a-b).map(n=>({n,t:R.premios.filter(p=>p.puntos===n).map(p=>p.n.toLowerCase()).join(' o ')}));
+const unUna=X=>(/^(orden|quesabirria|gringa|bebida|coca)/i.test(X)?'una ':'un ')+X;
+const niveles=()=>[...new Set(R.premios.map(p=>p.puntos))].sort((a,b)=>a-b).map(n=>({n,t:R.premios.filter(p=>p.puntos===n).map(p=>unUna(p.n.toLowerCase())).join(' o ')}));
 async function reglas(){const d=await App.json('/puntos').catch(()=>null);if(d)R={...BASE,...d,premios:Object.values(d.premios||BASE.premios).filter(Boolean)};return R;}
-async function traer(t){const c=await App.json('/clientes/'+t);if(c)cache[t]=c;else delete cache[t];return c;}
+async function traer(t){const [c]=await Promise.all([App.json('/clientes/'+t),reglas()]);if(!c){delete cache[t];return c;}if(!c.codigo){c.codigo=nuevoCodigo();await App.json('/',{m:'PATCH',v:{[`clientes/${t}/codigo`]:c.codigo,['saldos/'+c.codigo]:resumen(c)}});}return cache[t]=c;}
 // La cuenta con su cliente: lo que había, lo que usa, lo que suma y cómo queda
 function cuenta(k,c){const cli=c.lealtad&&cache[c.lealtad.tel];if(!cli)return null;const hay=saldo(cli,k),p=premio(c),usa=p?p.premio.puntos:0,mas=suma(c.total);return{cli,hay,p,usa,mas,queda:hay-usa+mas};}
 function porque(k,c,otras){ // por qué no puede canjear, o vacío
@@ -40,7 +51,13 @@ function bloque(k,c){
   const x=cuenta(k,c);if(!x){if(!(l.tel in cache)){cache[l.tel]=null;traer(l.tel).then(()=>{if(App.vista==='caja')Caja.pintar();},()=>{delete cache[l.tel];});}return`<div class="pun"><div class="crece"><b>${esc(l.nombre)}</b><span>Buscando sus puntos</span></div><button class="lnk" data-a="sincliente">Quitar</button></div>`;}
   const no=porque(k,c,comandas),puede=!c.cobro&&!x.p&&!no;
   return`<div class="pun"><div class="crece"><b>${esc(l.nombre)}</b><span>${c.cobro?`Sumó ${pts(x.mas)}${x.usa?' y usó '+x.usa:''}. Le quedan ${x.queda}.`:`Tiene ${pts(x.hay)}. Con esta cuenta suma ${x.mas}${x.usa?' y usa '+x.usa:''}.`}</span>${no?`<span>${no}</span>`:''}</div>
-  ${puede?'<button class="btn" data-a="premio">Canjear premio</button>':x.p&&!c.cobro?'<button class="btn" data-a="sinpremio">Quitar premio</button>':''}${c.cobro&&x.p?'':'<button class="lnk" data-a="sincliente">Quitar cliente</button>'}</div>`;
+  ${puede?'<button class="btn" data-a="premio">Canjear premio</button>':x.p&&!c.cobro?'<button class="btn" data-a="sinpremio">Quitar premio</button>':''}<button class="lnk" data-a="link">Su link</button>${c.cobro&&x.p?'':'<button class="lnk" data-a="sincliente">Quitar cliente</button>'}</div>`;
+}
+// ── Link del cliente: que lo escanee de la pantalla o mandarlo por WhatsApp ──
+async function verLink(t){
+  const c=await traer(t);if(!c)throw new Error('Ese cliente ya no existe');const u=link(c),m=`Hola ${resumen(c).n}, aquí puedes ver tus puntos de Birria Roly's: ${u} Guárdalo, siempre es el mismo.`;
+  abrirDlg('Link de '+c.nombre,`<p>Que lo escanee de la pantalla con su celular.</p><div class="qrc" role="img" aria-label="QR con el link de ${esc(c.nombre)}">${dibujo(u)}</div><a class="btn rojo grande" href="https://wa.me/${PRUEBA?'':'52'+t}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">Mandar por WhatsApp</a>${PRUEBA?'<p class="gris">En la prueba no lleva número. Elige a quién mandarlo, por ejemplo a ti.</p>':''}<div class="par"><a class="btn" href="${esc(u)}" target="_blank" rel="noopener">Abrir</a><button class="btn" id="lC">Copiar link</button></div>`);
+  $('lC').onclick=()=>navigator.clipboard.writeText(u).then(()=>toast('Link copiado'),()=>toast('No se pudo copiar',true));
 }
 // ── Buscar o registrar ──
 function cliente(k){
@@ -50,8 +67,8 @@ function cliente(k){
   $('pT').focus();$('pT').oninput=()=>{$('pR').innerHTML='';};
   $('pF').onsubmit=async e=>{e.preventDefault();const t=tel($('pT').value),mal=malTel(t);if(mal)return toast(mal,true);$('pB').disabled=true;
     try{await reglas();const c=await traer(t),caja=$('pR');if(!caja)return;if(c){await poner(k,t,c.nombre);return;}
-      caja.innerHTML=`<p><b>${esc(verTel(t))}</b> no está registrado.</p><label>Nombre<input class="campo" id="pN" maxlength="30" autocomplete="off"></label><p class="nota" style="margin:0">Léele esto: "Usamos tu celular solo para llevar tus puntos. Puedes pedir que lo borremos cuando quieras."</p><button class="btn rojo grande" id="pA">Aceptó. Registrar con ${pts(R.bienvenida)}</button>`;$('pN').focus();
-      $('pA').onclick=async()=>{const n=limpio($('pN').value);if(!n)return toast('Falta el nombre',true);$('pA').disabled=true;try{const ts=Date.now(),ya=await traer(t);if(!ya){const d={nombre:n,alta:ts,movs:{alta:{ts,suma:R.bienvenida}}};await App.json('/clientes/'+t,{m:'PUT',v:d});cache[t]=d;}await poner(k,t,ya?ya.nombre:n);}catch(x){toast(aviso(x),true);if($('pA'))$('pA').disabled=false;}};
+      caja.innerHTML=`<p><b>${esc(verTel(t))}</b> no está registrado.</p><label>Nombre<input class="campo" id="pN" maxlength="30" autocomplete="off"></label><p class="nota" style="margin:0">Léele esto: "Usamos tu celular solo para llevar tus puntos y mandarte tu link. Puedes pedir que lo borremos cuando quieras."</p><button class="btn rojo grande" id="pA">Aceptó. Registrar con ${pts(R.bienvenida)}</button>`;$('pN').focus();
+      $('pA').onclick=async()=>{const n=limpio($('pN').value);if(!n)return toast('Falta el nombre',true);$('pA').disabled=true;try{const ts=Date.now(),ya=await traer(t);if(!ya){const d={nombre:n,alta:ts,codigo:nuevoCodigo(),movs:{alta:{ts,suma:R.bienvenida}}};await App.json('/',{m:'PATCH',v:{['clientes/'+t]:d,['saldos/'+d.codigo]:resumen(d),puntosPublico:publicas()}});cache[t]=d;}await poner(k,t,ya?ya.nombre:n);}catch(x){toast(aviso(x),true);if($('pA'))$('pA').disabled=false;}};
     }catch(x){toast(aviso(x),true);}finally{if($('pB'))$('pB').disabled=false;}};
 }
 const aviso=e=>/HTTP|fetch|network|Load/i.test(e.message)?'No se guardó. Revisa la conexión':e.message;
@@ -59,12 +76,12 @@ const mov=(k,c,x)=>({ts:(x.cli.movs&&x.cli.movs[k]||{}).ts||Date.now(),total:c.t
 async function poner(k,t,n){
   const c=await Caja.fresca(k);if(c.lealtad)throw new Error('La cuenta ya tiene cliente');
   c.lealtad={tel:t,nombre:n};const v={['comandas/'+k+'/lealtad']:c.lealtad};
-  if(c.cobro)v[`clientes/${t}/movs/${k}`]=mov(k,c,cuenta(k,c)); // lo pidió después de pagar
+  if(c.cobro)Object.assign(v,con(t,cache[t],k,mov(k,c,cuenta(k,c)))); // lo pidió después de pagar
   await App.json('/',{m:'PATCH',v});if(c.cobro)await traer(t);comandas[k]=c;cerrarDlg();Caja.pintar();toast(c.cobro?'Puntos sumados a '+n:n+' quedó en la cuenta');
 }
 async function quitar(k){
   const c=await Caja.fresca(k);if(!c.lealtad)return Caja.pintar();const t=c.lealtad.tel;if(c.cobro&&premio(c))throw new Error('Esa cuenta ya usó un premio');
-  const v={['comandas/'+k+'/lealtad']:null};if(c.cobro&&await traer(t))v[`clientes/${t}/movs/${k}`]=null;
+  const v={['comandas/'+k+'/lealtad']:null};if(c.cobro&&await traer(t))Object.assign(v,con(t,cache[t],k,null));
   await App.json('/',{m:'PATCH',v});delete c.lealtad;if(premio(c))await sinPremio(k,c);if(cache[t])await traer(t);comandas[k]=c;Caja.pintar();toast('Cliente quitado de la cuenta');
 }
 // ── Premio: entra a la cuenta en $0. Sin pid, para que ninguna promoción lo tome en cuenta ──
@@ -81,24 +98,35 @@ async function sinPremio(k,c){c.personas.forEach(p=>{p.items=p.items.filter(i=>!
 async function alCobrar(k,c){
   if(!c.lealtad)return{};await reglas();const t=c.lealtad.tel;if(!await traer(t))throw new Error('Ese cliente ya no existe. Quítalo de la cuenta');
   const x=cuenta(k,c);if(x.usa>x.hay)throw new Error('Ya no le alcanzan los puntos. Quita el premio');
-  return{[`clientes/${t}/movs/${k}`]:mov(k,c,x)};
+  return con(t,x.cli,k,mov(k,c,x));
 }
-const alCancelar=async(k,c)=>c.lealtad&&c.cobro&&await traer(c.lealtad.tel)?{[`clientes/${c.lealtad.tel}/movs/${k}`]:null}:{};
+const alCancelar=async(k,c)=>c.lealtad&&c.cobro&&await traer(c.lealtad.tel)?con(c.lealtad.tel,cache[c.lealtad.tel],k,null):{};
 // ── Ticket ──
 async function ticket(k,c){
   const T=TK.cuenta(c);if(Caja.esUE(c))return T;await reglas();if(c.lealtad)await traer(c.lealtad.tel).catch(()=>{});
   const x=cuenta(k,c),L=[{r:'='},{c:"PUNTOS ROLY'S",t:2,n:1}];
   if(x){L.push({c:c.lealtad.nombre,t:2},{i:'Tenías',d:String(x.hay),t:1});if(x.usa)L.push({i:'Usaste',d:'-'+x.usa,t:1});L.push({i:'Con esta cuenta sumas',d:String(x.mas),t:1},{i:'Te quedan al pagar',d:String(x.queda),t:2});
     const N=niveles(),ya=N.filter(n=>n.n<=x.queda).pop(),sig=N.find(n=>n.n>x.queda);
-    if(ya)L.push({c:'En tu próxima visita ya te alcanza para '+ya.t,t:1});else if(sig)L.push({c:`Te faltan ${sig.n-x.queda} para ${sig.t}`,t:1});}
+    // Un solo QR por ticket: al cliente registrado le toca el de sus puntos. La reseña está dentro de su página.
+    const a=T.findIndex(r=>r.c==='Cuéntanos cómo te fue'),z=T.findIndex((r,i)=>i>a&&r.r);if(a>0&&z>a)T.splice(a,z-a);
+    if(ya)L.push({c:'En tu próxima visita ya te alcanza para '+ya.t,t:1});else if(sig)L.push({c:`Te faltan ${sig.n-x.queda} para ${sig.t}`,t:1});
+    if(TK.conQR())L.push({qr:link(x.cli)},{c:'Escanea y mira tus puntos',t:1});else L.push({c:'Pide en caja el link de tus puntos',t:1});}
   else L.push({c:`Esta cuenta vale ${pts(suma(c.total))}`,t:1},{c:`Da tu celular en caja y te damos ${R.bienvenida} más`,t:1});
   const i=T.findIndex(r=>r.c==='Gracias por venir');T.splice(i>0?i-1:T.length,0,...L);return T;
 }
 // ── Sección Puntos ──
+// Crea los links que falten y corrige cualquier saldo público que no cuadre
+async function alDia(D,S){ // S se lee antes que D, para no pisar un cobro que entre a la mitad
+  const p=await App.json('/puntosPublico'),v={},vivos=new Set(),igual=(a,b)=>a&&a.n===b.n&&(a.p||0)===b.p&&a.v===b.v;
+  for(const[t,c]of Object.entries(D)){if(!c.codigo){c.codigo=nuevoCodigo();v[`clientes/${t}/codigo`]=c.codigo;}vivos.add(c.codigo);const r=resumen(c);if(!igual(S[c.codigo],r))v['saldos/'+c.codigo]=r;}
+  for(const k of Object.keys(S))if(!vivos.has(k))v['saldos/'+k]=null;
+  if(JSON.stringify(p&&[p.pesos,p.meses,Object.values(p.premios||[]).map(x=>[x.n,x.puntos])])!==JSON.stringify([R.pesos,R.meses,R.premios.map(x=>[x.n,x.puntos])]))v.puntosPublico=publicas();
+  if(Object.keys(v).length)await App.json('/',{m:'PATCH',v});
+}
 function tarjeta(t,n,p){return`<div class="tarj"><p>${t}</p><p class="anton">${n}</p><p>${p}</p></div>`;}
 async function pintar(){
   if(!v.innerHTML)v.innerHTML='<header class="tit"><h1>Puntos</h1><p>Cargando</p></header>';let D,dias;
-  try{await sembrar();await reglas();[D,dias]=await Promise.all([App.json('/clientes'),App.json('/puntosDias')]);}catch(e){v.innerHTML='<header class="tit"><h1>Puntos</h1><p>No se pudieron cargar.</p></header>';return;}
+  try{await sembrar();await reglas();const S=await App.json('/saldos')||{};[D,dias]=await Promise.all([App.json('/clientes'),App.json('/puntosDias')]);await alDia(D||{},S);}catch(e){v.innerHTML='<header class="tit"><h1>Puntos</h1><p>No se pudieron cargar.</p></header>';return;}
   if(App.vista!=='puntos')return;D=D||{};Object.assign(cache,D);
   const C=Object.entries(D).map(([t,c])=>({t,c,s:saldo(c),co:compras(c)})),vuelta=x=>{const f=[...new Set(x.co.map(m=>dia(m.ts)))];return f.length>1&&(Date.parse(f[1])-Date.parse(f[0]))/DIA<=30;};
   const viejos=C.filter(x=>x.co.length&&Date.now()-x.co[0].ts>=30*DIA),vol=viejos.filter(vuelta).length,vivos=C.reduce((a,x)=>a+x.s,0),caro=Math.max(0,...R.premios.map(p=>(p.costo||0)/p.puntos));
@@ -114,12 +142,13 @@ async function pintar(){
   $('pL').onclick=e=>{const b=e.target.closest('[data-c]');if(b)ficha(b.dataset.c);};
   $('pG').onsubmit=async e=>{e.preventDefault();const N=id=>Number($(id).value),n={pesos:N('gP'),bienvenida:N('gB'),meses:N('gM'),premios:R.premios.map((p,i)=>({...p,puntos:Number(v.querySelector(`[data-g="${i}"]`).value)}))},ok=x=>Number.isInteger(x)&&x>0;
     if(!ok(n.pesos)||!ok(n.meses)||!(Number.isInteger(n.bienvenida)&&n.bienvenida>=0)||!n.premios.every(p=>ok(p.puntos)))return toast('Usa números enteros mayores a cero',true);
-    try{await App.json('/puntos',{m:'PUT',v:n});R=n;toast('Reglas guardadas');pintar();}catch(x){toast(aviso(x),true);}};
+    try{R=n;await App.json('/',{m:'PATCH',v:{puntos:n,puntosPublico:publicas()}});toast('Reglas guardadas');pintar();}catch(x){toast(aviso(x),true);}};
 }
 function ficha(t){
   const c=cache[t],L=movs(c).reverse();
-  abrirDlg(c.nombre,`<p class="gris">${verTel(t)}. Cliente desde ${new Date(c.alta).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})}</p><p class="anton" style="font-size:40px">${pts(saldo(c))}</p><div>${L.map(m=>`<div class="sum"><span>${m.k==='alta'?'Registro':'Compra de '+pesos(m.total)}${m.premio?'<br>Premio: '+esc(m.premio):''}<br><small class="gris">${new Date(m.ts).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})}</small></span><b>+${m.suma||0}${m.usa?' −'+m.usa:''}</b></div>`).join('')}</div><button class="btn liso" id="pX">Borrar cliente</button>`);
-  $('pX').onclick=async()=>{if(Object.values(comandas).some(o=>o.lealtad&&o.lealtad.tel===t&&!o.cobro))return toast('Tiene una cuenta abierta. Quítalo de ahí primero',true);if(!confirm('Borrar a '+c.nombre+' con todo y puntos? No se puede recuperar.'))return;try{await App.json('/clientes/'+t,{m:'DELETE'});delete cache[t];cerrarDlg();toast('Cliente borrado');pintar();}catch(x){toast(aviso(x),true);}};
+  abrirDlg(c.nombre,`<p class="gris">${verTel(t)}. Cliente desde ${new Date(c.alta).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})}</p><p class="anton" style="font-size:40px">${pts(saldo(c))}</p><div>${L.map(m=>`<div class="sum"><span>${m.k==='alta'?'Registro':'Compra de '+pesos(m.total)}${m.premio?'<br>Premio: '+esc(m.premio):''}<br><small class="gris">${new Date(m.ts).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})}</small></span><b>+${m.suma||0}${m.usa?' −'+m.usa:''}</b></div>`).join('')}</div><button class="btn" id="pV">Ver su link</button><button class="btn liso" id="pX">Borrar cliente</button>`);
+  $('pV').onclick=()=>verLink(t).catch(x=>toast(aviso(x),true));
+  $('pX').onclick=async()=>{if(Object.values(comandas).some(o=>o.lealtad&&o.lealtad.tel===t&&!o.cobro))return toast('Tiene una cuenta abierta. Quítalo de ahí primero',true);if(!confirm('Borrar a '+c.nombre+' con todo y puntos? No se puede recuperar.'))return;try{await App.json('/',{m:'PATCH',v:{['clientes/'+t]:null,...(c.codigo?{['saldos/'+c.codigo]:null}:{})}});delete cache[t];cerrarDlg();toast('Cliente borrado');pintar();}catch(x){toast(aviso(x),true);}};
 }
 // Clientes de ejemplo, solo en la prueba y solo si no hay ninguno
 async function sembrar(){
@@ -131,5 +160,5 @@ async function sembrar(){
 }
 const mas=App.vistas.mas.pintar;App.vistas.mas.pintar=()=>{mas();$('v-mas').querySelector('.enlaces').insertAdjacentHTML('afterbegin','<a href="#puntos">Puntos</a>');};
 App.vistas.puntos={pintar};
-return{bloque,cliente,quitar,elegir,sinPremio,alCobrar,alCancelar,ticket,suma,pts,saldo};
+return{verLink,dibujo,bloque,cliente,quitar,elegir,sinPremio,alCobrar,alCancelar,ticket,suma,pts,saldo};
 })();

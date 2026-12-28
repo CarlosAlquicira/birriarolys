@@ -124,9 +124,10 @@ async function imprimir(R,auto){
   catch(e){if(auto){toast('No salió el ticket. Revisa la impresora y toca Imprimir',true);return;}}
   if(auto)return;
   const w=open('','_blank','width=340,height=620');if(!w){toast('Permite ventanas emergentes para imprimir',true);return;}
-  w.document.write(TK.html(R,'Ticket'));w.document.close();
+  const q=R.find(x=>x.qr&&!x.qr.startsWith('https://g.page')),h=TK.html(R,'Ticket');w.document.write(q?h.replace(/<svg.*?<\/svg>/s,()=>Puntos.dibujo(q.qr)):h);w.document.close();
 }
 const imprimeCuenta=intenta(async k=>imprimir(await Puntos.ticket(k,comandas[k])));
+const verLink=intenta(k=>Puntos.verLink(comandas[k].lealtad.tel));
 const quitaCliente=intenta(k=>Puntos.quitar(k)),eligePremio=intenta(k=>Puntos.elegir(k)),quitaPremio=intenta(async k=>{const c=await fresca(k);if(c.cobro)throw new Error('Ya está cobrada');await Puntos.sinPremio(k,c);toast('Premio quitado');});
 // ── Corte ──
 function corte(){
@@ -177,7 +178,7 @@ v.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const k=elegida(),a=b.dataset.a,d=b.dataset;
   if(d.f){filtro=d.f;pintar();}else if(d.e)ponEstado(k,d.e);else if(d.q)cantidad(k,+d.pi,+d.ii,+d.q);
   else if(a==='uber')uber();else if(a==='corte')corte();else if(a==='cobrar')cobrar(k);else if(a==='agregar')agregar(k);else if(a==='editar'){editar=editar===k?'':k;pintar();}
-  else if(a==='imprimir')imprimeCuenta(k);else if(a==='cliente')Puntos.cliente(k);else if(a==='sincliente')quitaCliente(k);else if(a==='premio')eligePremio(k);else if(a==='sinpremio')quitaPremio(k);else if(a==='cancelar')cancelar(k);else if(a==='ver'){const x=aviso;aviso=null;location.hash='#caja/'+encodeURIComponent(x);pintar();}
+  else if(a==='imprimir')imprimeCuenta(k);else if(a==='cliente')Puntos.cliente(k);else if(a==='sincliente')quitaCliente(k);else if(a==='premio')eligePremio(k);else if(a==='link')verLink(k);else if(a==='sinpremio')quitaPremio(k);else if(a==='cancelar')cancelar(k);else if(a==='ver'){const x=aviso;aviso=null;location.hash='#caja/'+encodeURIComponent(x);pintar();}
   else if(a==='ejemplo')ejemplo().catch(()=>toast('No se pudieron cargar',true));
 });
 async function ejemplo(){

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="apple-mobile-web-app-title" content="Puntos Roly's">
+<title>Tus puntos en Birria Roly's</title>
+<link rel="apple-touch-icon" sizes="180x180" href="../../roly-caja-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../../roly-caja-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--rojo:#EC142E;--negro:#0A0A0A;--queso:#FFC21F}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--negro);font:500 18px/1.35 Barlow,Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,.a{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:1.12;margin:0}
+p{margin:0}
+.marco{max-width:520px;margin:0 auto}
+#prueba{background:var(--queso);text-align:center;font-weight:700;font-size:16px;padding:8px 20px}
+.logo{background:var(--negro);padding:calc(12px + env(safe-area-inset-top)) 20px 12px;text-align:center}.logo img{height:58px;display:block;margin:auto}
+.saldo{background:var(--rojo);color:#fff;border-bottom:4px solid var(--negro);overflow:hidden}
+.saldo .marco{position:relative;padding:22px 20px 24px;min-height:252px}
+.saldo h1{font-size:30px;overflow-wrap:anywhere}
+#num{font-size:clamp(104px,34vw,150px);line-height:1.08;display:block}
+.saldo .u{font-size:30px}
+.saldo img{position:absolute;right:10px;bottom:14px;width:min(47%,230px)}
+.saldo.lleno img{width:min(34%,170px)}
+main{padding:0 20px 36px}
+section{padding-top:28px}
+h2{font-size:28px;margin-bottom:12px}
+#meta{font-size:30px}
+.barra{height:26px;border:3px solid var(--negro);margin:14px 0 6px;background:#fff}.barra i{display:block;height:100%;background:var(--queso);border-right:3px solid var(--negro);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.barra i[style*=" 0%"]{border:0}
+.de{display:flex;justify-content:space-between;font-weight:700;font-size:16px}
+ul{list-style:none;margin:0;padding:0;border:3px solid var(--negro)}
+li{display:flex;align-items:center;gap:14px;padding:14px 16px;min-height:76px}li+li{border-top:3px solid var(--negro)}
+li .p{flex:0 0 58px;font-size:32px}li .n{flex:1;font-weight:700;line-height:1.25}li .n small{display:block;font-size:16px;font-weight:500}
+li.ya{background:var(--queso)}
+.gris{font-size:16px;margin-top:12px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px 16px;border:3px solid var(--negro);background:#fff;color:var(--negro);font:700 18px/1.2 Barlow,Arial,sans-serif;text-decoration:none;width:100%;cursor:pointer}
+.btn+.btn{margin-top:10px}.btn.n{background:var(--negro);color:#fff}
+:focus-visible{outline:4px solid var(--queso);outline-offset:3px;box-shadow:0 0 0 3px var(--negro)}
+details{border:4px solid var(--rojo);color:#C20D24;margin-top:28px}
+summary{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:28px;line-height:1.15;padding:14px 18px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}summary::-webkit-details-marker{display:none}summary::after{content:"+"}details[open] summary::after{content:"\2212"}
+#menu{padding:0 18px 18px}#menu h3{font:400 23px/1.15 Anton,Impact,sans-serif;text-transform:uppercase;margin:16px 0 4px}
+.r{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-weight:600}.r i{flex:1;min-width:14px;border-bottom:2px dotted currentColor}.r b{font-weight:700}
+#aviso{padding:44px 24px 60px;text-align:center}#aviso img{width:220px}#aviso h1{font-size:32px;margin:14px 0 8px}#aviso .btn{margin-top:20px}
+@media(prefers-reduced-motion:reduce){.barra i{transition:none}}
+</style>
+</head>
+<body>
+<p id="prueba">Versión de prueba con clientes de ejemplo</p>
+<div class="logo"><img src="../../logo-rolys.svg" alt="Birria Roly's"></div>
+<div id="aviso" class="marco" role="status"><img src="quesabirrin.svg" alt=""><h1 id="aT">Buscando tus puntos</h1><p id="aP"></p><button class="btn n" id="aB" hidden>Intentar otra vez</button></div>
+<div id="todo" hidden>
+  <header class="saldo" id="saldo"><div class="marco"><h1 id="hola"></h1><span class="a" id="num"></span><span class="a u" id="uni"></span><img src="quesabirrin.svg" alt=""></div></header>
+  <main class="marco">
+    <section aria-live="polite"><h2 id="meta"></h2><div id="avance"><div class="barra" aria-hidden="true"><i id="bar" style="width: 0%"></i></div><div class="de"><span id="bA"></span><span id="bB"></span></div></div><p class="gris" id="vence"></p></section>
+    <section><h2>Tus premios</h2><ul id="premios"></ul><p class="gris">Pídelo en caja con tu consumo. Va un premio por cuenta y se usa desde tu siguiente visita.</p></section>
+    <details id="dMenu" hidden><summary>Ver el menú</summary><div id="menu"></div></details>
+    <section><h2>De 10 a 5. Martes no abrimos</h2><p style="margin-bottom:16px">River Plate 20, primer piso</p>
+      <a class="btn n" href="https://www.google.com/maps/search/?api=1&amp;query=Birria%20Roly%27s%20Coapa%20River%20Plate%2020" target="_blank" rel="noopener">Cómo llegar</a>
+      <a class="btn" href="https://g.page/r/CcMwXruhLvGoEBM/review" target="_blank" rel="noopener">Cuéntanos cómo te fue en Google</a>
+      <p class="gris"><span id="regla"></span> Guarda esta página: siempre es la misma y se actualiza cuando pagas.</p></section>
+  </main>
+</div>
+<script>
+// Lee solo /saldos/{código}, /puntosPublico y /menu/local. Nunca el celular ni el resto de los datos.
+// En la prueba el link trae también la base de datos. En la versión real irá fija aquí, cuando esté cerrada.
+(()=>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ACENTO={Consome:'Consomé',Maiz:'Maíz',Cafe:'Café',Limon:'Limón',Maracuya:'Maracuyá'},bien=s=>String(s).replace(/Consome|Maiz|Cafe|Limon|Maracuya/g,x=>ACENTO[x]);
+const unUna=X=>(/^(orden|quesabirria|gringa|bebida|coca)/i.test(X)?'una ':'un ')+X;
+const partes=()=>{const [c,...h]=location.hash.slice(1).split('.');let b=h.join('.');if(b&&!b.includes('.'))b+='.firebaseio.com';
+  return/^[a-z0-9]{12}$/.test(c)&&/^[a-z0-9-]+(\.[a-z0-9-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/.test(b)?{c,b:'https://'+b+'/prueba'}:null;};
+const lee=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw 0;return r.json();};
+function aviso(t,p,b){$('todo').hidden=true;$('aviso').hidden=false;$('aT').textContent=t;$('aP').textContent=p;$('aB').hidden=!b;}
+const fecha=t=>new Date(t).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}),pts=n=>n+(n===1?' punto':' puntos');
+let visto=false;
+async function cargar(){
+  const l=partes();if(!l)return aviso('Este link está incompleto','Escanea otra vez el QR de tu ticket o pide tu link en caja.');
+  let s,r;try{[s,r]=await Promise.all([lee(`${l.b}/saldos/${l.c}.json`),lee(l.b+'/puntosPublico.json')]);}catch(e){if(!visto)aviso('No hay conexión','Revisa tu internet y vuelve a intentar.',true);return;}
+  if(!s||!r)return aviso('No encontramos tus puntos','Pide tu link en caja y te lo damos.');
+  const vencio=Date.now()>s.v,p=vencio?0:s.p||0,P=[...(r.premios||[])].filter(Boolean).sort((a,b)=>a.puntos-b.puntos),N=[...new Set(P.map(x=>x.puntos))],de=n=>P.filter(x=>x.puntos===n).map(x=>unUna(x.n.toLowerCase())).join(' o ');
+  $('hola').textContent='Hola, '+s.n;$('num').textContent=p;$('uni').textContent=p===1?'punto':'puntos';$('saldo').classList.toggle('lleno',p>99);
+  const sig=N.find(n=>n>p),ya=N.filter(n=>n<=p).pop();
+  $('meta').textContent=sig?`Te faltan ${sig-p} para ${de(sig)}`:'Ya te alcanza para todo';
+  $('avance').hidden=!sig;if(sig){$('bA').textContent=pts(p);$('bB').textContent=sig;requestAnimationFrame(()=>requestAnimationFrame(()=>{$('bar').style.width=Math.round(p/sig*100)+'%';}));}
+  $('vence').textContent=vencio?'Tus puntos vencieron. Con tu próxima cuenta empiezas otra vez.':p?`Si no vienes antes, vencen el ${fecha(s.v)}.`:'';
+  $('premios').innerHTML=N.map(n=>`<li class="${n<=p?'ya':''}"><span class="a p">${n}</span><span class="n">${P.filter(x=>x.puntos===n).map((x,i)=>esc(i?x.n.toLowerCase():x.n)).join(' o ')}<small>${n<=p?'Ya te alcanza':'Te faltan '+(n-p)}</small></span></li>`).join('');
+  $('regla').textContent=`Cada $${r.pesos} de consumo en el local te dan 1 punto. La propina y los pedidos por aplicación no suman.`;
+  $('aviso').hidden=true;$('todo').hidden=false;
+  if(!visto){visto=true;lee(l.b+'/menu/local.json').then(menu).catch(()=>{});}
+}
+function menu(M){
+  const L=(Array.isArray(M)?M:Object.values(M||{})).filter(Boolean).map(c=>({t:c.cat,I:Object.values(c.items||[]).filter(i=>i&&!i.off).flatMap(i=>i.v?Object.values(i.v).filter(v=>v&&!v.off).map(v=>[i.n+' '+v.l,v.p]):[[i.n,i.p]])})).filter(c=>c.I.length);
+  $('menu').innerHTML=L.map(c=>`<h3>${esc(bien(c.t))}</h3>${c.I.map(([n,p])=>`<div class="r"><span>${esc(bien(n))}</span><i></i><b>$${esc(p)}</b></div>`).join('')}`).join('');$('dMenu').hidden=!L.length;
+}
+$('aB').onclick=()=>{aviso('Buscando tus puntos','');cargar();};
+addEventListener('hashchange',()=>{visto=false;cargar();});
+addEventListener('visibilitychange',()=>{if(!document.hidden)cargar();});
+cargar();
+})();
+</script>
+</body>
+</html>
