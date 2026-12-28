@@ -7,7 +7,7 @@ const BASE={pesos:10,bienvenida:20,meses:6,premios:[
   {id:'a',n:'Consomé de 300 ml',puntos:50,costo:13},{id:'b',n:'Quesabirria de maíz',puntos:50,costo:14},
   {id:'c',n:'Orden de 3 quesabirrias de maíz',puntos:120,costo:38},
   {id:'d',n:'Ramen de birria',puntos:200,costo:64},{id:'e',n:'Plato de birria',puntos:200,costo:61}]};
-let R=BASE,busca='';const cache={};
+let R=BASE,busca='',listas=false;const cache={};
 const v=$('v-puntos'),DIA=864e5;
 const tel=s=>{let t=String(s||'').replace(/\D/g,'');if(t.length===12&&t.startsWith('52'))t=t.slice(2);return t;};
 const verTel=t=>t.slice(0,2)+' '+t.slice(2,6)+' '+t.slice(6);
@@ -32,7 +32,8 @@ const items=c=>Caja.personas(c).flatMap(p=>Object.values(p.items||[])).filter(Bo
 const premio=c=>items(c).find(i=>i.premio);
 const unUna=X=>(/^(orden|quesabirria|gringa|bebida|coca)/i.test(X)?'una ':'un ')+X;
 const niveles=()=>[...new Set(R.premios.map(p=>p.puntos))].sort((a,b)=>a-b).map(n=>({n,t:R.premios.filter(p=>p.puntos===n).map(p=>unUna(p.n.toLowerCase())).join(' o ')}));
-async function reglas(){const d=await App.json('/puntos').catch(()=>null);if(d)R={...BASE,...d,premios:Object.values(d.premios||BASE.premios).filter(Boolean)};return R;}
+async function reglas(){const d=await App.json('/puntos').catch(()=>null);if(d)R={...BASE,...d,premios:Object.values(d.premios||BASE.premios).filter(Boolean)};
+  if(!listas){listas=true;try{if(!await App.json('/puntosPublico'))await App.json('/puntosPublico',{m:'PUT',v:publicas()});}catch(e){listas=false;}}return R;} // sin esto el link del cliente sale vacío
 async function traer(t){const [c]=await Promise.all([App.json('/clientes/'+t),reglas()]);if(!c){delete cache[t];return c;}if(!c.codigo){c.codigo=nuevoCodigo();await App.json('/',{m:'PATCH',v:{[`clientes/${t}/codigo`]:c.codigo,['saldos/'+c.codigo]:resumen(c)}});}return cache[t]=c;}
 // La cuenta con su cliente: lo que había, lo que usa, lo que suma y cómo queda
 function cuenta(k,c){const cli=c.lealtad&&cache[c.lealtad.tel];if(!cli)return null;const hay=saldo(cli,k),p=premio(c),usa=p?p.premio.puntos:0,mas=suma(c.total);return{cli,hay,p,usa,mas,queda:hay-usa+mas};}
