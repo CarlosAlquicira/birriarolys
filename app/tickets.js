@@ -1,5 +1,7 @@
 // Corte impreso y lectura del ticket de Uber: el mismo código de caja.html
 const $m=TK.pesos;
+// Cuánto entró en efectivo o con tarjeta. Una cuenta dividida puede traer de los dos.
+const enMetodo=(c,m)=>!c.cobro?0:c.cobro.metodo==='mixto'?+c.cobro[m]||0:c.cobro.metodo===m?+c.cobro.totalCobrado||0:0;
 function buildCorteTicket(){
   const vals=Object.values(comandas);
   const f=v=>parseFloat((v||0).toFixed(2));
@@ -11,11 +13,11 @@ function buildCorteTicket(){
   const totalMesa = sum(vals.filter(c=>!isUE(c)), c=>c.total);
   const nUE       = vals.filter(isUE).length;
   const conCobro  = vals.filter(c=>c.cobro);
-  const cEfectivo = conCobro.filter(c=>c.cobro.metodo==='efectivo');
-  const cTarjeta  = conCobro.filter(c=>c.cobro.metodo==='tarjeta');
+  const cEfectivo = conCobro.filter(c=>enMetodo(c,'efectivo'));
+  const cTarjeta  = conCobro.filter(c=>enMetodo(c,'tarjeta'));
   const propinas  = f(conCobro.reduce((s,c)=>s+(parseFloat(c.cobro.propina)||0),0));
-  const efectivo  = f(cEfectivo.reduce((s,c)=>s+(parseFloat(c.cobro.totalCobrado)||0),0));
-  const tarjeta   = f(cTarjeta.reduce((s,c)=>s+(parseFloat(c.cobro.totalCobrado)||0),0));
+  const efectivo  = f(cEfectivo.reduce((s,c)=>s+enMetodo(c,'efectivo'),0));
+  const tarjeta   = f(cTarjeta.reduce((s,c)=>s+enMetodo(c,'tarjeta'),0));
   const totalCobrado = f(efectivo+tarjeta+totalUE);
 
   const fecha=new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'});
