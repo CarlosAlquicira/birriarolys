@@ -166,8 +166,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const r2=n=>Math.round(n*100)/100;
 const lee=k=>{try{return localStorage.getItem(k)||'';}catch(e){return'';}},pon=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 let fb=lee('rolys_fb'),mesero=lee('rolys_name'),pant='mesas',B={},P=null,reloj=null,ocupado=false;
-try{B=JSON.parse(sessionStorage.getItem('rolys_pend')||'{}');for(const k in B)B[k].H=B[k].H||[];}catch(e){}
-const guardar=()=>{try{sessionStorage.setItem('rolys_pend',JSON.stringify(Object.fromEntries(Object.entries(B).filter(([,p])=>Object.keys(p.L).length))));}catch(e){}};
+// Lo que falta por enviar aguanta aunque se cierre la app. Al día siguiente se borra.
+const dia=()=>new Date().toDateString();
+try{const g=JSON.parse(lee('rolys_pend')||'{}');B=g.dia===dia()?g.B:JSON.parse(sessionStorage.getItem('rolys_pend')||'{}');for(const k in B)B[k].H=B[k].H||[];}catch(e){B={};}
+const guardar=()=>{pon('rolys_pend',JSON.stringify({dia:dia(),B:Object.fromEntries(Object.entries(B).filter(([,p])=>Object.keys(p.L).length))}));try{sessionStorage.removeItem('rolys_pend');}catch(e){}};
 const esUE=()=>!!P&&P.canal==='ubereats',menu=()=>esUE()?RM.menu.uber:RM.menu.local;
 const titulo=p=>p.canal==='ubereats'?(p.codigo?'Uber '+p.codigo:'Uber'):/^\d+$/.test(p.mesa)?'Mesa '+p.mesa:p.mesa;
 function toast(t,err){const x=$('toast');x.textContent=t;x.className=err?'err':'';x.hidden=false;clearTimeout(x._t);x._t=setTimeout(()=>x.hidden=true,err?4000:2400);}
@@ -249,7 +251,7 @@ $('nombre').firstElementChild.onsubmit=e=>{
   e.preventDefault();const v=$('oCampo').value.trim();
   if(!v){toast(modo==='uber'?'Escribe el código del pedido':'Escribe el nombre del cliente',true);return;}
   $('oCampo').blur();cerrarNombre();
-  if(modo==='uber')abrir('Uber '+v,{mesa:'Uber Eats',canal:'ubereats',codigo:v});else abrir(v);
+  if(modo==='uber')abrir('Uber '+v,{mesa:'Uber Eats',canal:'ubereats',codigo:v});else abrir('Para llevar: '+v); // Inventario reconoce así lo que lleva empaque
 };
 
 // La lista se arma una vez; al tocar solo cambian los números, para que no brinque.
@@ -343,16 +345,28 @@ $('enviar').onclick=async()=>{
     await Promise.race([refrescar(),new Promise(r=>setTimeout(r,2500))]);
     const malo=Object.values(p.L).find(l=>{const x=precioDe(l.id,l.v);return!x||x.off;});
     if(malo){fin();pPedido();toast('Se agotó: '+malo.nombre+'. Quítalo del pedido',true);return;}
-    const{t,n,por}=cuenta();if(!n){fin();return;}
+    // Si el intento anterior sí llegó y solo se perdió la respuesta, no se pisa lo que caja ya haya cobrado o cambiado: sale nada más lo nuevo
+    let quitar=false,ya=false;
+    if(p.id&&p.env){
+      const y=await fetch(`${fb}/comandas/${p.id}.json`,{signal:AbortSignal.timeout(12000)});if(!y.ok)throw new Error('HTTP '+y.status);
+      if(await y.json()){
+        quitar=Object.entries(p.env).some(([k,q])=>!p.L[k]||p.L[k].qty<q);
+        for(const k in p.L){p.L[k].qty-=p.env[k]||0;if(p.L[k].qty<=0)delete p.L[k];}
+        ya=!Object.keys(p.L).length;p.id=null;p.env=null;p.H=[];guardar();
+      }
+    }
+    const{t,n,por}=cuenta();if(!n&&!ya){fin();return;}
     const personas=p.per.map(q=>({nombre:q.nombre,items:Object.values(por).filter(l=>l.personaId===q.id).map(l=>({pid:l.pid,nombre:l.nombre,qty:l.qty,precio:l.precio,subtotal:l.subtotal,descuento:l.descuento,com:l.com,comentario:l.comentario}))})).filter(q=>q.items.length);
     const h=new Date(),ue=p.canal==='ubereats',c={mesa:/^\d+$/.test(p.mesa)?+p.mesa:p.mesa,mesero,hora:h.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}),fecha:h.toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'}),
       timestamp:Date.now(),total:t,nota:p.nota.trim(),personas,estado:ue?'entregado':'pendiente',canal:p.canal};
     if(ue)c.codigoUE=p.codigo;const V=promos();if(V.length)c.promos=V;
-    p.id=p.id||'c'+Date.now()+Math.random().toString(36).slice(2,7);guardar();
-    const r=await fetch(`${fb}/comandas/${p.id}.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    $('okTxt').textContent=titulo(p)+', $'+t;$('toast').hidden=true;$('ok').classList.add('ver');soltar();
-    setTimeout(()=>{fin();volver(2);setTimeout(()=>$('ok').classList.remove('ver'),60);},1100);
+    if(!ya){
+      p.id=p.id||'c'+Date.now()+Math.random().toString(36).slice(2,7);p.env=Object.fromEntries(Object.entries(p.L).map(([k,l])=>[k,l.qty]));guardar();
+      const r=await fetch(`${fb}/comandas/${p.id}.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(c),signal:AbortSignal.timeout(15000)});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+    }
+    $('okTxt').textContent=titulo(p)+(ya?', ya estaba en caja':', $'+t);$('toast').hidden=true;$('ok').classList.add('ver');soltar();
+    setTimeout(()=>{fin();volver(2);setTimeout(()=>{$('ok').classList.remove('ver');if(quitar)toast('El pedido ya había llegado. Pide en caja que quiten lo que borraste',true);},60);},1100);
   }catch(e){fin();toast('No se envió. Revisa internet y vuelve a tocar Enviar',true);}
 };
 

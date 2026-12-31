@@ -1,7 +1,7 @@
 // Caja: comandas en vivo, cobro, Uber, tickets y corte.
 let comandas={}; // tickets.js la usa para el ticket de corte
 const Caja=(()=>{
-let filtro='todas',ultima='',editar='',firma='',poleo=null,vistas=new Set(JSON.parse(S.get('vistas')||S.get('seen_keys')||'[]')),primera=true,aviso=null;
+let filtro='todas',ultima='',editar='',firma='',poleo=null,vistas=new Set(JSON.parse(S.get('vistas')||S.get('seen_keys')||'[]')),primera=true,aviso=null,sinPapel=new Set(JSON.parse(S.get('sinpapel')||'[]'));const saliendo=new Set();
 const v=$('v-caja'), esUE=c=>c.canal==='ubereats';
 const nombre=c=>esUE(c)?'Uber '+(c.codigoUE||''):/^\d+$/.test(String(c.mesa))?'Mesa '+c.mesa:String(c.mesa||'Sin mesa');
 const quien=c=>[esUE(c)?c.cliente||'Uber Eats':c.mesero,c.hora].filter(Boolean).join(', ');
@@ -10,6 +10,7 @@ function estado(c){
   if(esUE(c))return c.revisar?['Revisar','nueva']:['Entregada','ok']; // Uber se captura cuando ya se entregó
   return c.estado==='pendiente'?['Nueva','nueva']:['Por cobrar','cobrar'];
 }
+const faltaPapel=()=>[...sinPapel].filter(k=>comandas[k]&&!saliendo.has(k));
 const abierta=c=>!esUE(c)&&!c.cobro;
 const lista=()=>Object.entries(comandas).sort(([,a],[,b])=>(b.timestamp||0)-(a.timestamp||0));
 const suma=(L,f)=>RM.r2(L.reduce((s,c)=>s+(parseFloat(f(c))||0),0));
@@ -26,7 +27,7 @@ function pintar(){
   v.className=App.arg&&k?'con-detalle':'';
   v.innerHTML=`<header class="tit"><h1>Caja</h1><p>${todas.length?`Hoy van <b>${pesos(suma(todas,c=>c.total))}</b> en <b>${todas.length} comanda${todas.length>1?'s':''}</b>. Local ${pesos(suma(lo,c=>c.total))}, Uber ${pesos(suma(ue,c=>c.total))}.`:'Las comandas de mesero llegan solas.'}</p>
   <button class="btn" data-a="uber">Registrar Uber</button><button class="btn negro" data-a="corte">${App.esCaja?'Hacer corte':'Ver corte'}</button></header>
-  ${TicketUber.banner()}${aviso&&comandas[aviso]?`<div class="aviso" role="status"><span>Nueva: ${esc(nombre(comandas[aviso]))}, ${pesos(comandas[aviso].total)}</span><button class="btn" data-a="ver">Ver</button></div>`:''}
+  ${TicketUber.banner()}${faltaPapel().length?`<div class="aviso" role="alert"><span>No salió en papel: ${faltaPapel().map(k=>esc(nombre(comandas[k]))).join(', ')}</span><button class="btn" data-a="papel">Imprimir</button><button class="btn liso" data-a="papelNo">Ya no hace falta</button></div>`:''}${aviso&&comandas[aviso]?`<div class="aviso" role="status"><span>Nueva: ${esc(nombre(comandas[aviso]))}, ${pesos(comandas[aviso].total)}</span><button class="btn" data-a="ver">Ver</button></div>`:''}
   ${todas.length?`<div class="chips filtros">${[['todas','Todas'],['abiertas','Pendientes ('+n+')'],['cerradas','Cerradas']].map(([f,t])=>`<button class="chip" data-f="${f}" aria-pressed="${f===filtro}">${t}</button>`).join('')}</div>`:''}
   <div class="${todas.length?'dos':''} ${App.arg&&k?'abre':''}"><div class="lista">${L.map(([id,c])=>{const[t,cl]=estado(c);return`<a class="cmd ${cl==='nueva'?'nueva':''}" href="#caja/${esc(encodeURIComponent(id))}" ${id===k?'aria-current="true"':''}><span class="m"><b>${esc(nombre(c))}</b><span>${esc(quien(c))}</span></span><span class="d"><b>${pesos(c.total)}</b><span class="eti ${cl}">${t}</span></span></a>`;}).join('')||`<div class="tarj vacio">${todas.length?'No hay comandas aquí.':'Todavía no hay comandas.'+(PRUEBA?'<br>Para probar, carga unas de ejemplo.<br><br><button class="btn" data-a="ejemplo">Cargar comandas de ejemplo</button>':'')}</div>`}</div>${k?detalle(k):''}</div>`;
 }
@@ -39,13 +40,14 @@ function detalle(k){
   <div class="tot"><span>${c.ticketUber?'Lo que deposita Uber':'Total'}</span><span class="anton">${pesos(c.total)}</span></div>${c.ticketUber?`<p class="gris">El cliente pagó ${pesos(c.ticketUber)} en Uber.</p>`:''}
   ${c.cobro?`<p class="nota" style="background:#DDF0E3;margin:0 0 4px">Cobrada con ${esc(c.cobro.metodo)} a las ${esc(c.cobro.hora)}: ${pesos(c.cobro.totalCobrado)}${c.cobro.propina?', con '+pesos(c.cobro.propina)+' de propina':''}</p><button class="btn" style="width:100%" data-a="cobrar">Corregir cobro</button>`:esUE(c)?'':`<button class="btn rojo grande" data-a="cobrar">Cobrar ${pesos(c.total)}</button>`}
   ${esUE(c)?'':`<div class="seg" role="group" aria-label="Estado">${[['pendiente','Pendiente'],['lista','Lista'],['entregado','Entregada']].map(([e,t])=>`<button data-e="${e}" aria-pressed="${c.estado===e}">${t}</button>`).join('')}</div>`}
-  <div class="acc">${c.cobro?'':`<button class="btn" data-a="agregar">Agregar</button><button class="btn ${ed?'negro':''}" data-a="editar">${ed?'Listo':'Editar'}</button>`}${App.esCaja?'<button class="btn" data-a="imprimir">Imprimir</button>':''}<button class="btn liso" data-a="cancelar">Cancelar</button></div></div></section>`;
+  <div class="acc">${c.cobro?'':`<button class="btn" data-a="agregar">Agregar</button><button class="btn ${ed?'negro':''}" data-a="editar">${ed?'Listo':'Editar'}</button>`}${App.esCaja?esUE(c)?'<button class="btn" data-a="imprimir">Imprimir</button>':'<button class="btn" data-a="imprimir">Imprimir cuenta</button><button class="btn" data-a="comanda">Imprimir comanda</button>':''}<button class="btn liso" data-a="cancelar">Cancelar</button></div></div></section>`;
 }
 // Trae la comanda como está ahora, por si otro equipo la movió
 async function fresca(k){const c=await App.json('/comandas/'+k);if(!c){delete comandas[k];pintar();throw new Error('Esa comanda ya no está en caja');}c.personas=personas(c).map(p=>({...p,items:Object.values(p.items||[]).filter(Boolean)}));comandas[k]=c;return c;}
 const items=c=>c.personas.flatMap(p=>p.items);
 async function guardarItems(k,c){c.personas=c.personas.filter(p=>p.items.length);c.total=RM.aplicar(items(c),c.promos||[]);await App.json('/comandas/'+k,{m:'PATCH',v:{personas:c.personas,total:c.total,promos:c.promos||[]}});comandas[k]=c;pintar();}
-const intenta=f=>async(...a)=>{if(Caja.ocupado)return;Caja.ocupado=true;try{await f(...a);}catch(e){toast(/HTTP|fetch|network|Load/i.test(e.message)?'No se guardó. Revisa la conexión':e.message,true);}finally{Caja.ocupado=false;}};
+const falla=(e,t='No se guardó. Revisa la conexión')=>toast(/HTTP|fetch|network|Load/i.test(e.message)?t:e.message,true);
+const intenta=f=>async(...a)=>{if(Caja.ocupado)return;Caja.ocupado=true;try{await f(...a);}catch(e){falla(e);}finally{Caja.ocupado=false;}};
 const cantidad=intenta(async(k,pi,ii,d)=>{
   const antes=personas(comandas[k])[pi].items[ii],c=await fresca(k);if(c.cobro){pintar();throw new Error('Ya está cobrada');}
   const i=c.personas[pi]&&c.personas[pi].items[ii];if(!i||i.nombre!==antes.nombre){pintar();throw new Error('La comanda cambió. Revísala y vuelve a intentar');}
@@ -73,13 +75,13 @@ function agregar(k){
 // ── Cobro ──
 async function cobrar(k){
   const corrige=!!(comandas[k]||{}).cobro;
-  let c;try{c=await fresca(k);}catch(e){toast(e.message,true);return;}
+  let c;try{c=await fresca(k);}catch(e){falla(e,'No se pudo abrir el cobro. Revisa la conexión');return;}
   if(c.cobro&&!corrige){pintar();toast('Ya estaba cobrada',true);return;}
-  const base=c.total;let met='efectivo';
+  const base=c.total,an=corrige&&c.cobro||{};let met=an.metodo||'efectivo'; // al corregir abre con lo que ya se había puesto
   abrirDlg((corrige?'Corregir ':'Cobrar ')+nombre(c),`<p class="anton" style="font-size:46px">${pesos(base)}</p>
-  <div class="seg" id="cM" style="margin:0"><button data-m="efectivo" aria-pressed="true">Efectivo</button><button data-m="tarjeta" aria-pressed="false">Tarjeta</button></div>
-  <div><p class="leg">Propina</p><div class="chips" id="cP">${[0,10,15,20].map(x=>`<button class="chip" data-p="${x}" aria-pressed="${!x}">${x?x+'%':'Sin propina'}</button>`).join('')}</div></div>
-  <div class="par"><label>Otra propina ($)<input class="campo" id="cPr" inputmode="decimal"></label><label id="cEw">Paga con ($)<input class="campo" id="cEf" inputmode="decimal"></label></div>
+  <div class="seg" id="cM" style="margin:0"><button data-m="efectivo" aria-pressed="${met==='efectivo'}">Efectivo</button><button data-m="tarjeta" aria-pressed="${met==='tarjeta'}">Tarjeta</button></div>
+  <div><p class="leg">Propina</p><div class="chips" id="cP">${[0,10,15,20].map(x=>`<button class="chip" data-p="${x}" aria-pressed="${!x&&!an.propina}">${x?x+'%':'Sin propina'}</button>`).join('')}</div></div>
+  <div class="par"><label>Otra propina ($)<input class="campo" id="cPr" inputmode="decimal" value="${an.propina||''}"></label><label id="cEw" style="${met==='efectivo'?'':'visibility:hidden'}">Paga con ($)<input class="campo" id="cEf" inputmode="decimal" value="${an.pagoCon||''}"></label></div>
   <div><div class="sum"><span>Subtotal sin IVA</span><span>${pesos(base/1.16)}</span></div><div class="sum"><span>IVA</span><span>${pesos(base-RM.r2(base/1.16))}</span></div><div class="sum"><span>Propina</span><span id="cS"></span></div><div class="sum t" style="font-size:20px"><span>Total a cobrar</span><span id="cT"></span></div><div class="sum" id="cCw" style="font-size:20px;font-weight:700;color:#0F5C2E" aria-live="polite"><span>Cambio</span><span id="cC"></span></div></div>
   <button class="btn rojo grande" id="cOk">Confirmar cobro</button>`);
   const leer=()=>{const p=num($('cPr').value),e=num($('cEf').value);return{p:p||0,e:met==='efectivo'?e||0:0,mal:Number.isNaN(p)||Number.isNaN(e)};};
@@ -114,7 +116,7 @@ function uber(){
   $('uOk').onclick=intenta(async()=>{const L=lineas();if(!L.length)throw new Error('Marca los productos primero');
     const co=limpio($('uCo').value).toUpperCase();if(co&&Object.values(comandas).some(c=>esUE(c)&&String(c.codigoUE).toUpperCase()===co)&&!confirm('El pedido '+co+' ya está registrado. ¿Registrarlo otra vez?'))return;
     const promos=RM.vigentes('uber'),total=RM.aplicar(L,promos),cl=limpio($('uCl').value)||'Cliente UE';$('uOk').disabled=true;
-    try{await App.json('/comandas',{m:'POST',v:{mesa:'Uber Eats',mesero:'UberEats',cliente:cl,codigoUE:limpio($('uCo').value)||'UE'+String(Date.now()).slice(-4),canal:'ubereats',hora:limpio($('uHo').value)||horaTxt(),fecha:fechaTxt(),timestamp:Date.now(),total,nota:'',promos,personas:[{nombre:cl,items:L}],estado:'entregado'}});cerrarDlg();toast('Pedido de Uber registrado');poll();}
+    try{await App.json('/comandas',{m:'POST',v:{mesa:'Uber Eats',mesero:'UberEats',cliente:cl,codigoUE:limpio($('uCo').value)||'UE'+String(Date.now()).slice(-4),canal:'ubereats',hora:limpio($('uHo').value)||horaTxt(),fecha:fechaTxt(),timestamp:Date.now(),total,nota:'',promos,personas:[{nombre:cl,items:L}],estado:'entregado'}});cerrarDlg();toast('Pedido de Uber registrado');setTimeout(poll);}
     finally{if($('uOk'))$('uOk').disabled=false;}});
 }
 window.showUEForm=(cl,co,it,tot,h)=>{if(!$('uCl'))return;$('uCl').value=cl;$('uCo').value=co;$('uHo').value=h;$('uSt').hidden=false;$('uSt').textContent=it?'El ticket dice:\n'+it+(tot?'\nTotal: $'+tot:'')+'\nMarca los productos abajo.':'No se leyeron los productos. Márcalos abajo.';};
@@ -156,6 +158,13 @@ async function cerrarDia(){
 }
 // ── En vivo ──
 function pitido(){try{const c=new(window.AudioContext||webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.setValueAtTime(.3,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.4);o.start();o.stop(c.currentTime+.4);}catch(e){}}
+// Comandas a cocina, una por una. La que no sale se queda en el aviso de Caja hasta que se imprima.
+const guardaPapel=()=>{for(const k of sinPapel)if(!comandas[k])sinPapel.delete(k);S.set('sinpapel',JSON.stringify([...sinPapel]));};
+let turno=Promise.resolve();
+function papel(K){
+  K=K.filter(k=>comandas[k]&&!saliendo.has(k));K.forEach(k=>{sinPapel.add(k);saliendo.add(k);});guardaPapel();
+  return turno=turno.then(async()=>{for(const k of K){if(!comandas[k]||await imprimir(TK.comanda(comandas[k]),true))sinPapel.delete(k);saliendo.delete(k);guardaPapel();}if(App.vista==='caja')pintar();});
+}
 async function poll(){
   if(!App.fb||Caja.ocupado)return;let d;
   try{d=await App.json('/comandas')||{};}catch(e){App.estado(false);return;}
@@ -166,7 +175,8 @@ async function poll(){
     // Solo se imprimen solas las comandas de local; las de Uber se capturan ya entregadas, así que no avisan ni gastan papel.
     // La caja imprime lo que no haya visto, aunque se haya recargado. Los demás equipos solo avisan de lo que va llegando.
     const locales=nuevas.filter(k=>!esUE(d[k]));
-    if(locales.length&&(App.esCaja||!primera)){aviso=locales[locales.length-1];if(App.esCaja){pitido();if(S.get('impresora'))for(const k of locales)await imprimir(TK.comanda(d[k]),true);}}
+    if(locales.length&&(App.esCaja||!primera)){aviso=locales[locales.length-1];if(App.esCaja){pitido();if(S.get('impresora'))papel(locales);}}
+    // Se marcan antes de imprimir: si la impresora tarda, la siguiente vuelta no las manda otra vez
     nuevas.forEach(k=>vistas.add(k));for(const k of vistas)if(!d[k])vistas.delete(k);S.set('vistas',JSON.stringify([...vistas]));
   }
   primera=false;if(f!==firma||nuevas.length){firma=f;if(App.vista==='caja')pintar();if(App.vista==='ventas'&&App.dentro)App.vistas.ventas.hoy();}
@@ -174,7 +184,7 @@ async function poll(){
 v.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const k=elegida(),a=b.dataset.a,d=b.dataset;
   if(d.f){filtro=d.f;pintar();}else if(d.e)ponEstado(k,d.e);else if(d.q)cantidad(k,+d.pi,+d.ii,+d.q);
-  else if(a==='uber')uber();else if(a==='corte')corte();else if(a==='cobrar')cobrar(k);else if(a==='agregar')agregar(k);else if(a==='editar'){editar=editar===k?'':k;pintar();}
+  else if(a==='uber')uber();else if(a==='corte')Promise.race([poll(),new Promise(r=>setTimeout(r,2500))]).then(corte);else if(a==='papel'){papel(faltaPapel());pintar();}else if(a==='papelNo'){faltaPapel().forEach(k=>sinPapel.delete(k));guardaPapel();pintar();}else if(a==='comanda')imprimir(TK.comanda(comandas[k]));else if(a==='cobrar')cobrar(k);else if(a==='agregar')agregar(k);else if(a==='editar'){editar=editar===k?'':k;pintar();}
   else if(a==='imprimir')imprimir(comandas[k].papel?TicketUber.dePapel(comandas[k]):TK.cuenta(comandas[k]));else if(a==='cancelar')cancelar(k);else if(a==='ubCon'||a==='ubVisto'||a==='ubPapel')TicketUber.accion(a);else if(a==='revisado')revisado(k);else if(a==='ver'){const x=aviso;aviso=null;location.hash='#caja/'+encodeURIComponent(x);pintar();}
   else if(a==='ejemplo')ejemplo().catch(()=>toast('No se pudieron cargar',true));
 });
