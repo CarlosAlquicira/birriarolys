@@ -265,3 +265,8 @@ dialog{border:0;border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}dialog
 }
 @media(max-width:820px) and (prefers-reduced-motion:no-preference){dialog{transform:translateY(100%);opacity:1}@starting-style{dialog[open]{transform:translateY(100%);opacity:1}}}
 .pla.off .eti{color:#3D3D3D}
+
+/* Cuenta dividida y botón fijo al agregar */
+#cDi{display:grid;gap:10px}#cDi[hidden],#cUno[hidden]{display:none}.pte{background:var(--suave);border-radius:16px;padding:12px 14px}.pte .pm{font-size:26px}.pte .par{margin-top:8px}.pte .seg{background:#fff}.pte .seg button[aria-pressed=true]{background:var(--negro);color:#fff}.pte .campo{background:#fff;margin:0}.pte .pc{display:block;margin-top:6px;font-weight:600}.pte .pc:empty{display:none}
+.pz select{flex:0 0 150px;margin:0}.pz small{display:block;color:var(--gris)}.listo{position:sticky;bottom:0;background:#fff;padding:10px 0;margin-bottom:-12px}.listo .btn{width:100%}#cIm[hidden]{display:none}
+#dlg:has(.listo) #toast{bottom:104px}.det .acc{grid-template-columns:repeat(3,minmax(0,1fr))}
