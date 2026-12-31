@@ -2,9 +2,10 @@
 // Cada equipo la escribe una vez. Se guarda el permiso, nunca la contraseña.
 // LLAVE es la clave web pública de Firebase: solo identifica el proyecto, no da acceso.
 (()=>{
-const LLAVE='',CUENTA='caja@birriarolys.com',G='rolys_acceso',real=window.fetch.bind(window);
+const LLAVE='AIzaSyDf8mtyaA2L7N0KLVeiXPSdY8AR21xPbog',CUENTA='caja@birriarolys.com',G='rolys_acceso',real=window.fetch.bind(window);
 // La base cambió de proyecto. Los equipos que guardaron la dirección anterior pasan solos a la nueva.
-const VIEJA='https://birriarolys-default-rtdb.firebaseio.com',NUEVA='';
+const VIEJA='https://birriarolys-default-rtdb.firebaseio.com',NUEVA='https://rolys-caja-default-rtdb.firebaseio.com';
+window.BASE_ROLYS=NUEVA;
 const esBase=u=>{try{return/\.(firebaseio\.com|firebasedatabase\.app)$/i.test(new URL(u).hostname);}catch(e){return false;}};
 const lee=()=>{try{return localStorage.getItem(G)||'';}catch(e){return'';}},pon=v=>{try{v?localStorage.setItem(G,v):localStorage.removeItem(G);}catch(e){}mem=v;};
 let mem=lee(),pase='',vence=0,renovando=null,pidiendo=null;

@@ -26,7 +26,7 @@ const resumen=c=>{const u=ultimo(c);return{n:String(c.nombre).split(' ')[0],p:sa
 // El cliente como queda después de poner o quitar (null) un movimiento, y su saldo público
 function con(t,c,k,m){const n={...c,movs:{...c.movs}};if(m)n.movs[k]=m;else delete n.movs[k];return{[`clientes/${t}/movs/${k}`]:m,['saldos/'+c.codigo]:resumen(n)};}
 const publicas=()=>({pesos:R.pesos,meses:R.meses,premios:R.premios.map(({n,puntos})=>({n,puntos}))});
-const link=c=>location.origin+location.pathname.replace(/[^/]*$/,'')+'p/#'+c.codigo+(PRUEBA?'.'+new URL(App.real).host.replace(/\.firebaseio\.com$/,''):'');
+const link=c=>location.origin+location.pathname.replace(/[^/]*$/,'')+'p/#'+c.codigo+(PRUEBA?'.'+new URL(window.BASE_ROLYS||App.real).host.replace(/\.firebaseio\.com$/,''):'');
 const dibujo=t=>{const q=qrcode(0,'L');q.addData(t);q.make();return q.createSvgTag({cellSize:4,margin:0,scalable:true});};
 const items=c=>Caja.personas(c).flatMap(p=>Object.values(p.items||[])).filter(Boolean);
 const premio=c=>items(c).find(i=>i.premio);
