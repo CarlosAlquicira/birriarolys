@@ -22,7 +22,7 @@ async function entrar(clave){
 }
 function pedir(){return pidiendo=pidiendo||new Promise(ok=>{
   const d=document.createElement('dialog');d.setAttribute('aria-labelledby','accT');
-  d.style.cssText='border:0;border-radius:10px;padding:24px;width:min(92vw,400px);background:#fff;color:#111;font:18px/1.4 Barlow,system-ui,sans-serif;box-sizing:border-box';
+  d.style.cssText='margin:auto;border:0;border-radius:10px;padding:24px;width:min(92vw,400px);background:#fff;color:#111;font:18px/1.4 Barlow,system-ui,sans-serif;box-sizing:border-box';
   d.innerHTML='<form><h2 id="accT" style="margin:0 0 6px;font-size:26px;line-height:1.2">Contraseña del sistema</h2><p style="margin:0 0 16px">Se escribe una sola vez en este equipo.</p><input type="text" name="username" autocomplete="username" value="'+CUENTA+'" hidden><label style="display:block;font-weight:600">Contraseña<input type="password" name="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" required style="display:block;width:100%;box-sizing:border-box;min-height:52px;margin-top:6px;padding:0 12px;border:2px solid #111;border-radius:6px;font:inherit;font-size:20px;background:#fff;color:#111"></label><p role="alert" style="margin:10px 0 0;color:#B3001B;font-weight:600;min-height:1.4em"></p><button style="width:100%;min-height:52px;margin-top:8px;border:0;border-radius:6px;background:#C8102E;color:#fff;font:inherit;font-weight:700;cursor:pointer">Conectar</button></form>';
   const f=d.firstChild,i=f.password,a=f.querySelector('[role=alert]'),b=f.querySelector('button');
   d.addEventListener('cancel',e=>e.preventDefault());
