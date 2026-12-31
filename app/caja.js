@@ -122,11 +122,11 @@ window.showUEForm=(cl,co,it,tot,h)=>{if(!$('uCl'))return;$('uCl').value=cl;$('uC
 // ── Impresión: solo la compu de la caja ──
 async function imprimir(R,auto){
   const srv=S.get('impresora');
-  if(srv)try{const r=await fetch(srv+'/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TK.texto(R)}),signal:AbortSignal.timeout(8000)}),d=await r.json();if(!d.ok)throw new Error(d.error||'falló');toast('Ticket impreso');return;}
-  catch(e){if(auto){toast('No salió el ticket. Revisa la impresora y toca Imprimir',true);return;}}
-  if(auto)return;
+  if(srv)try{const r=await fetch(srv+'/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:TK.texto(R)}),signal:AbortSignal.timeout(8000)}),d=await r.json();if(!d.ok)throw new Error(d.error||'falló');toast('Ticket impreso');return true;}
+  catch(e){if(auto){toast('No salió el ticket. Revisa la impresora y toca Imprimir',true);return false;}}
+  if(auto)return false;
   const w=open('','_blank','width=340,height=620');if(!w){toast('Permite ventanas emergentes para imprimir',true);return;}
-  w.document.write(TK.html(R,'Ticket'));w.document.close();
+  w.document.write(TK.html(R,'Ticket'));w.document.close();return true;
 }
 // ── Corte ──
 function corte(){
@@ -176,7 +176,7 @@ v.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const k=elegida(),a=b.dataset.a,d=b.dataset;
   if(d.f){filtro=d.f;pintar();}else if(d.e)ponEstado(k,d.e);else if(d.q)cantidad(k,+d.pi,+d.ii,+d.q);
   else if(a==='uber')uber();else if(a==='corte')corte();else if(a==='cobrar')cobrar(k);else if(a==='agregar')agregar(k);else if(a==='editar'){editar=editar===k?'':k;pintar();}
-  else if(a==='imprimir')imprimir(TK.cuenta(comandas[k]));else if(a==='cancelar')cancelar(k);else if(a==='ubCon'||a==='ubVisto')TicketUber.accion(a);else if(a==='revisado')revisado(k);else if(a==='ver'){const x=aviso;aviso=null;location.hash='#caja/'+encodeURIComponent(x);pintar();}
+  else if(a==='imprimir')imprimir(comandas[k].papel?TicketUber.dePapel(comandas[k]):TK.cuenta(comandas[k]));else if(a==='cancelar')cancelar(k);else if(a==='ubCon'||a==='ubVisto'||a==='ubPapel')TicketUber.accion(a);else if(a==='revisado')revisado(k);else if(a==='ver'){const x=aviso;aviso=null;location.hash='#caja/'+encodeURIComponent(x);pintar();}
   else if(a==='ejemplo')ejemplo().catch(()=>toast('No se pudieron cargar',true));
 });
 async function ejemplo(){

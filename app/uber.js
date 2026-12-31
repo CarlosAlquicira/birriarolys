@@ -105,11 +105,13 @@ const clave=T=>{const d=T.cuando||new Date(),z=n=>String(n).padStart(2,'0');retu
 function comanda(T,A){
   const d=T.cuando||new Date(),promos=RM.vigentes('uber'),L=A.I.map(({pub,...x})=>({...x})),total=RM.aplicar(L,promos),cl=limpio(T.cliente)||'Cliente UE';
   const c={mesa:'Uber Eats',mesero:'UberEats',cliente:cl,codigoUE:T.codigo||'Sin código',canal:'ubereats',hora:d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}),fecha:d.toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'}),timestamp:+d,total,nota:limpio(T.notas.join(', ')),promos,personas:[{nombre:cl,items:L.map(i=>({...i,nombre:limpio(i.nombre),com:limpio(i.com),comentario:limpio(i.comentario)}))}],estado:'entregado',ticketUber:A.sub??0};
+  c.papel=papel(T,A,c);
   if(A.mal.length)c.revisar=limpio(A.mal.join('. '));
   return c;
 }
 // El papel lleva los nombres y precios del ticket de Uber, no lo que depositan
-const papel=(T,A,c)=>TK.comanda({...c,total:T.pagado??A.sub??0,nota:[c.nota,T.cubiertos&&'Desechables: '+T.cubiertos].filter(Boolean).join('. '),personas:[{nombre:c.cliente,items:T.items.map(i=>({qty:i.qty+' x',nombre:i.nombre,subtotal:i.total||0,comentario:i.mods.map(m=>(m.qty>1?m.qty+' ':'')+m.nombre+(m.precio?' (+$'+m.precio+')':'')).concat(i.notas).join(', ')}))}]});
+const papel=(T,A,c)=>({total:T.pagado??A.sub??0,nota:limpio([c.nota,T.cubiertos&&'Desechables: '+T.cubiertos].filter(Boolean).join('. ')),items:T.items.map(i=>({qty:i.qty+' x',nombre:i.nombre,subtotal:i.total||0,comentario:i.mods.map(m=>(m.qty>1?m.qty+' ':'')+m.nombre+(m.precio?' (+$'+m.precio+')':'')).concat(i.notas).join(', ')}))});
+const dePapel=c=>TK.comanda({...c,total:c.papel.total,nota:c.papel.nota,personas:[{nombre:c.cliente,items:c.papel.items}]});
 // Registra una sola vez por código y día, aunque se reimprima o ya lo hayan capturado a mano
 const reg=()=>{try{return JSON.parse(S.get('uber_ya')||'[]');}catch(e){return[];}};
 async function registrar(T){
@@ -120,13 +122,16 @@ async function registrar(T){
   await App.json('/comandas/'+k,{m:'PUT',v:c});S.set('uber_ya',JSON.stringify([...reg(),k].slice(-400)));return{c,A};
 }
 const avisar=r=>r.otro?toast('El pedido '+r.c.codigoUE+' es de otro día, no se registró',true):r.ya?toast('El pedido '+r.c.codigoUE+' ya estaba registrado'):toast('Uber '+r.c.codigoUE+' registrado'+(r.c.revisar?'. Hay algo por revisar':''),!!r.c.revisar);
-async function archivo(f){const T=leer(await renglones(new Uint8Array(await f.arrayBuffer())));if(!T.esUber)throw new Error('Ese PDF no es un ticket de Uber');const r=await registrar(T);avisar(r);await Caja.poll();return r;}
+async function archivo(f){const T=leer(await renglones(new Uint8Array(await f.arrayBuffer())));if(!T.esUber)throw new Error('Ese PDF no es un ticket de Uber');if(App.esCaja)await sacar(comanda(T,armar(T)));const r=await registrar(T);avisar(r);await Caja.poll();return r;}
 
 // ── La carpeta que vigila la compu de la caja ──
 let dir=null,estado='',mal='',ocup=false,quejas=0,mira=null,vistos={};
 try{vistos=JSON.parse(S.get('uber_pdf')||'{}');}catch(e){}
 const marca=(k,v)=>{vistos[k]=v;const K=Object.keys(vistos);if(K.length>400)K.slice(0,K.length-400).forEach(x=>delete vistos[x]);S.set('uber_pdf',JSON.stringify(vistos));};
 const db=(modo,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('rolys_uber',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('c',modo),q=fn(t.objectStore('c'));t.oncomplete=()=>{r.result.close();ok(q.result);};t.onerror=()=>no(t.error);};});
+// Si el papel no sale, el pedido se queda en pantalla con un botón para imprimirlo
+let sinPapel=[];
+async function sacar(c){if(await Caja.imprimir(dePapel(c),true))return;sinPapel.push(c);if(App.vista==='caja')Caja.pintar();}
 const pone=e=>{if(estado===e)return;estado=e;if(App.vista==='caja'&&App.fb)Caja.pintar();};
 async function pdfs(){const L=[];for await(const h of dir.values())if(h.kind==='file'&&/\.pdf$/i.test(h.name)){const f=await h.getFile();L.push([f.name+'|'+f.lastModified+'|'+f.size,f]);}return L.sort((a,b)=>a[1].lastModified-b[1].lastModified);}
 async function revisar(){
@@ -138,13 +143,18 @@ async function revisar(){
       if(!new TextDecoder('latin1').decode(b.slice(-1024)).includes('%%EOF')){if(Date.now()-f.lastModified<15000)continue;} // todavía se está guardando
       try{T=leer(await renglones(b));}catch(e){if(/fetch|network|Load/i.test(e.message))throw e;T=null;}
       if(!T||!T.esUber||!T.items.length){marca(k,'listo');mal='No se pudo leer "'+f.name+'". Imprímelo normal y regístralo a mano';Caja.pintar();continue;}
-      if(vistos[k]!=='impreso'){const A=armar(T);if(S.get('impresora'))await Caja.imprimir(papel(T,A,comanda(T,A)),true);else mal='Falta conectar la impresora en Ajustes. El pedido '+T.codigo+' se registró sin papel';marca(k,'impreso');}
+      if(vistos[k]!=='impreso'){marca(k,'impreso');await sacar(comanda(T,armar(T)));}
       const r=await registrar(T);marca(k,'listo');avisar(r);await Caja.poll(); // sin internet se queda en "impreso" y se vuelve a intentar
     }
   }catch(e){if(e.name==='NotAllowedError')pone('permiso');else if(e.name==='NotFoundError')pone('perdida');else if(Date.now()-quejas>3e4){quejas=Date.now();toast('Hay un ticket de Uber sin registrar. Se vuelve a intentar solo',true);}}
   finally{ocup=false;}
 }
-const vigilar=()=>{clearInterval(mira);mira=setInterval(revisar,2000);revisar();};
+// Chrome frena los relojes de una página tapada por otra ventana. El de un worker no, y Uber suele quedar encima.
+const pulso=()=>{revisar();if(document.hidden)Caja.poll();};
+function vigilar(){
+  revisar();if(mira)return;
+  try{mira=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),2000)'],{type:'text/javascript'})));mira.onmessage=pulso;}catch(e){mira=setInterval(pulso,2000);}
+}
 async function conectar(){ // necesita un clic
   if(!window.showDirectoryPicker)throw new Error('Esto solo funciona en Chrome o Edge de computadora');
   if(dir&&estado==='permiso'){if(await dir.requestPermission({mode:'read'})==='granted'){pone('bien');vigilar();}return;}
@@ -158,9 +168,10 @@ async function arrancar(){
 }
 function banner(){
   if(!App.esCaja)return'';const f=(t,a,b)=>`<div class="aviso" role="status"><span>${esc(t)}</span><button class="btn" data-a="${a}">${b}</button></div>`;
-  return(mal?f(mal,'ubVisto','Entendido'):'')+(estado==='permiso'?f('Los tickets de Uber no se están leyendo','ubCon','Volver a leer'):estado==='perdida'?f('No se encuentra la carpeta de los tickets de Uber','ubCon','Elegir carpeta'):'');
+  return(sinPapel.length?f('No salió el papel de Uber '+sinPapel.map(c=>c.codigoUE).join(', ')+'. '+(S.get('impresora')?'Revisa que la impresora y su programa estén prendidos':'Falta la dirección de la impresora en Ajustes'),'ubPapel','Imprimir'):'')+(mal?f(mal,'ubVisto','Entendido'):'')+(estado==='permiso'?f('Los tickets de Uber no se están leyendo','ubCon','Volver a leer'):estado==='perdida'?f('No se encuentra la carpeta de los tickets de Uber','ubCon','Elegir carpeta'):'');
 }
-const accion=a=>{if(a==='ubVisto'){mal='';Caja.pintar();}else conectar().catch(e=>toast(e.message,true));};
-return{leer,renglones,armar,comanda,papel,producto,fecha,dinero,archivo,revisar,conectar,arrancar,banner,accion,get estado(){return estado;},get carpeta(){return dir&&dir.name;}};
+async function reimprimir(){const L=sinPapel;sinPapel=[];Caja.pintar();for(const c of L)if(!await Caja.imprimir(dePapel(c)))sinPapel.push(c);Caja.pintar();}
+const accion=a=>{if(a==='ubPapel')reimprimir();else if(a==='ubVisto'){mal='';Caja.pintar();}else conectar().catch(e=>toast(e.message,true));};
+return{leer,renglones,armar,comanda,papel,dePapel,producto,fecha,dinero,archivo,revisar,conectar,arrancar,banner,accion,get estado(){return estado;},get carpeta(){return dir&&dir.name;}};
 })();
 TicketUber.arrancar();
