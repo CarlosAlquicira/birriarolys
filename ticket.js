@@ -95,8 +95,25 @@ function cuenta(c){
   if(c.canal!=='ubereats')R.push({r:'='},{c:'Gracias por venir',t:2},{c:'Cuéntanos cómo te fue',t:1},...(conQR()?[{qr:RESENA},{c:'Escanea y opina en Google',t:1}]:[{c:"Búscanos en Google: Birria Roly's",t:1}]),{r:'-'},{c:'River Plate 20, primer piso',t:1},{c:'De 10 a 5. Martes cerrado',t:1});
   return R;
 }
+// Pedido de Uber: el mismo papel sirve en cocina y se va en la bolsa. Lleva lo que dice y cobró Uber.
+function uber(c){
+  const p={...c.papel},v=String(p.nota||'').match(/^(?:(.*?)\. )?Desechables: (.*)$/);
+  if(v){p.nota=v[1];p.desechables=v[2];} // pedidos guardados antes de separar los desechables
+  p.nota=String(p.nota||'').replace(/^entrega a domicilio[,. ]*/i,'');
+  const R=[{c:"BIRRIA ROLY'S COAPA",t:2},{e:1},{c:'UBER '+(c.codigoUE||''),t:4,n:1},{e:1}];
+  if(c.cliente)R.push({c:c.cliente,t:2});
+  R.push({c:p.recoge?'El cliente pasa por su pedido':'Entrega por repartidor de Uber',t:1},{i:c.fecha||'',d:c.hora||'',t:1},{r:'='});
+  p.items.forEach(x=>{R.push({q:String(x.qty),i:x.nombre,d:pesos(x.subtotal),t:3,f:1});if(x.comentario)R.push({q:'  >',i:x.comentario,t:2});});
+  R.push({r:'='});
+  if(p.nota)R.push({c:'NOTA',t:2,n:1},{i:p.nota,t:3},{r:'='});
+  if(p.desechables)R.push({i:'Desechables',d:p.desechables,t:2});
+  R.push({i:'Pagado en Uber',d:pesos(p.total),t:3,td:3},{r:'='},{c:'Gracias por tu pedido',t:2});
+  if(conQR())R.push({c:'Cuéntanos cómo te fue',t:1},{qr:RESENA},{c:'Escanea y opina en Google',t:1});
+  R.push({c:'Y califícanos también en Uber Eats',t:1});
+  return R;
+}
 // Se apaga en Ajustes si la impresora no sabe dibujar QR
 const conQR=()=>grande()&&localStorage.getItem('rolys_qr')!=='no';
 const grande=()=>localStorage.getItem('rolys_ticket')!=='normal';
-w.TK={comanda,cuenta,pesos,html:(R,t)=>html(R,t,grande()),texto:R=>grande()?escpos(R):simple(R),escpos,simple,grande,conQR};
+w.TK={comanda,cuenta,uber,pesos,html:(R,t)=>html(R,t,grande()),texto:R=>grande()?escpos(R):simple(R),escpos,simple,grande,conQR};
 })(window);

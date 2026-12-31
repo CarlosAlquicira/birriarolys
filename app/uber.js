@@ -27,7 +27,7 @@ async function renglones(datos){
 }
 function leer(R,hoy=new Date()){
   R=R.filter(r=>!/https?:\/\/|merchant order workflow/i.test(r.t+r.d));
-  const T={codigo:'',cliente:'',cubiertos:'',items:[],notas:[],ajustes:[],subtotal:null,pagado:null,cuando:null},x0=Math.min(...R.map(r=>r.x));
+  const T={codigo:'',cliente:'',recoge:false,cubiertos:'',items:[],notas:[],ajustes:[],subtotal:null,pagado:null,cuando:null},x0=Math.min(...R.map(r=>r.x));
   T.esUber=R.some(r=>/^(importe pagado|art[ií]culos desechables|gracias por hacer un pedido)/i.test(r.t));
   let it=null,fin=false,cab=true;
   for(const r of R){
@@ -39,7 +39,9 @@ function leer(R,hoy=new Date()){
     if(fin){if(r.d&&dinero(r.d))T.ajustes.push(t+' '+r.d);continue;}
     if((m=t.match(/^(\d+)\s+x\s+(.+)$/i))&&sang<8){cab=false;it={qty:+m[1],nombre:m[2],total:dinero(r.d),mods:[],notas:[]};T.items.push(it);continue;}
     if(cab){
-      if(/^(entrega|recoger|recogida|retiro|para llevar|pickup|delivery)$/.test(n)){continue;}
+      if(!r.d&&/^(entrega( a domicilio)?|delivery)$/.test(n))continue;
+      if(/^(recoger|recogida|retiro|para llevar|pickup)\b/.test(n)){T.recoge=true;continue;}
+      if(/^(recoger|recogida|retiro|para llevar|pickup)\b/.test(llano(r.d)))T.recoge=true; // puede venir a la derecha del código
       if(!T.codigo&&/^#?[0-9A-F]{4,6}$/i.test(t)){T.codigo=t.replace('#','').toUpperCase();continue;}
       if(/^articulos desechables/.test(n)){T.cubiertos=t.split(':').slice(1).join(':').trim();continue;}
       if(T.codigo&&!T.cliente){T.cliente=t;continue;}
@@ -110,8 +112,8 @@ function comanda(T,A){
   return c;
 }
 // El papel lleva los nombres y precios del ticket de Uber, no lo que depositan
-const papel=(T,A,c)=>({total:T.pagado??A.sub??0,nota:limpio([c.nota,T.cubiertos&&'Desechables: '+T.cubiertos].filter(Boolean).join('. ')),items:T.items.map(i=>({qty:i.qty+' x',nombre:i.nombre,subtotal:i.total||0,comentario:i.mods.map(m=>(m.qty>1?m.qty+' ':'')+m.nombre+(m.precio?' (+$'+m.precio+')':'')).concat(i.notas).join(', ')}))});
-const dePapel=c=>TK.comanda({...c,total:c.papel.total,nota:c.papel.nota,personas:[{nombre:c.cliente,items:c.papel.items}]});
+const papel=(T,A,c)=>({total:T.pagado??A.sub??0,nota:c.nota,desechables:limpio(T.cubiertos),recoge:T.recoge,items:T.items.map(i=>({qty:i.qty+' x',nombre:i.nombre,subtotal:i.total||0,comentario:i.mods.map(m=>(m.qty>1?m.qty+' ':'')+m.nombre+(m.precio?' (+$'+m.precio+')':'')).concat(i.notas).join(', ')}))});
+const dePapel=c=>TK.uber(c);
 // Registra una sola vez por código y día, aunque se reimprima o ya lo hayan capturado a mano
 const reg=()=>{try{return JSON.parse(S.get('uber_ya')||'[]');}catch(e){return[];}};
 async function registrar(T){
