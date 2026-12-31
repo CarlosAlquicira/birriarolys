@@ -19,7 +19,7 @@ const pares=s=>Object.fromEntries(String(s||'').split(';').filter(Boolean).map(x
 const GR={'Hecho en cocina':{dias:0,avisa:1,tope:6},'Carne':{dias:5,avisa:2,tope:12},'Tortillas y ramen':{dias:7,avisa:2,tope:21},'Queso y huevo':{dias:8,avisa:2,tope:21},'Verdura':{dias:6,avisa:2,tope:14},'Bebidas':{dias:12,avisa:3,tope:45},'Abarrotes y especias':{dias:40,avisa:5,tope:180},'Empaque':{dias:30,avisa:5,tope:120}};
 const grupo=(n,casa)=>{n=nz(n);return casa||/^salsa/.test(n)?'Hecho en cocina':/chamberete|falda|retazo|carne/.test(n)?'Carne':/tortilla|ramen/.test(n)?'Tortillas y ramen':/queso|huevo|crema/.test(n)?'Queso y huevo':/refresco|agua|electrolit|topo|coca|sprite|mundet/.test(n)?'Bebidas':/contenedor|vaso|tapa|charola|bolsa|rollo|servilleta|cuchara|tenedor|bowl/.test(n)?'Empaque':/jitomate|cebolla|cilantro fresco|limon|tomate verde|serrano|aguacate/.test(n)?'Verdura':'Abarrotes y especias';};
 const DIARIO=/^(carne cocida|consome|queso chihuahua|tortillas de maiz|tortilla de harina|pasta ramen|refresco|falda|chamberete)$/;
-let ventas=null,vt=0,error='',cargando=false,tab='hoy',momento='',solo='diario',borr={},M=null,firma='';
+let ventas=null,vt=0,error='',cargando=false,tab='hoy',momento='',elegido='',solo=S.get('conteo_solo')||'diario',borr={},M=null,firma='';
 try{borr=JSON.parse(S.get('conteo')||'{}');}catch(e){}
 
 // ── Artículos y recetas ──
@@ -98,6 +98,7 @@ function calcular(){
     a.cubre=a.fin?(Date.parse(a.fin)-Date.parse(T))/DIA:Infinity;
     if(a.st<-1e-6)a.e='neg';else if(a.st<=0&&a.porDia>0||a.cubre<=a.avisa)a.e='ya';else if(a.cubre<=a.avisa+3)a.e='pronto';else if(hayUso&&a.medido&&a.st>0&&a.cubre>a.tope)a.e='lento';else a.e='ok';
     const falta=a.casa?0:a.nec-Math.max(0,a.st),paso=a.pza>1?a.pza:/pieza|paquete|rollo|manojo/i.test(a.u)?1:a.nec<2?.25:.5;a.pide=falta>0?Math.ceil(falta/paso-1e-6)*paso:0;
+    if(a.e==='pronto'&&!a.casa&&!a.pide)a.e='ok'; // alcanza para los días que se compran
     if(a.casa?false:a.e==='ya'||a.e==='pronto'||a.e==='neg')aviso.push(a);if(a.e==='lento'&&!a.casa)lento.push(a);
   }
   aviso.sort((x,y)=>(x.e==='neg'?-1:x.cubre)-(y.e==='neg'?-1:y.cubre));lento.sort((x,y)=>y.valor-x.valor);
@@ -133,11 +134,13 @@ function extra(){
 // ── Contar ──
 const lista=()=>Object.values(M.A).filter(a=>!a.oculto&&(solo==='todo'||a.diario));
 const porGrupo=L=>Object.keys(GR).map(g=>[g,L.filter(a=>a.g===g).sort((a,b)=>a.n.localeCompare(b.n))]).filter(x=>x[1].length);
+// Se decide cada vez que se abre: un celular puede quedarse con la página abierta todo el día
+const momentoDe=hv=>elegido===hoy()&&momento||(hv||new Date().getHours()>=15?'cierre':'abrir');
 function vContar(){
-  if(!momento)momento=new Date().getHours()<12?'abrir':'cierre';
+  const hv=Object.keys(M.uso[M.T]||{}).length>0,mo=momentoDe(hv);
   const campo=(a,k,u)=>`<label class="ivc"><input class="campo" inputmode="decimal" data-c="${esc(a.id)}|${k}" value="${esc((borr[a.id]||{})[k]??'')}" aria-label="${esc(a.n)}, ${esc(u)}"><small>${esc(u)}</small></label>`;
   return`<div class="tarj pad form"><div class="chips">${[['diario','Lo de diario'],['todo','Todo']].map(([k,t])=>`<button class="chip" data-solo="${k}" aria-pressed="${solo===k}">${t}</button>`).join('')}</div>
-  <div><p class="leg">Cuándo están contando</p><div class="chips">${[['abrir','Antes de abrir'],['cierre','Al cierre, con todo vendido']].map(([k,t])=>`<button class="chip" data-mom="${k}" aria-pressed="${momento===k}">${t}</button>`).join('')}</div></div>
+  <div><p class="leg">Cuándo están contando</p><div class="chips">${[['abrir','Antes de abrir'],['cierre','Al cierre, con todo vendido']].map(([k,t])=>`<button class="chip" data-mom="${k}" aria-pressed="${mo===k}">${t}</button>`).join('')}</div></div>${mo==='abrir'&&hv?'<p class="av" style="margin:0">Hoy ya hay ventas. Si cuentan ahora como antes de abrir, esas ventas se van a restar otra vez.</p>':mo==='cierre'&&hv&&!M.uber&&vivas().length?'<p class="av" style="margin:0">No hay pedidos de Uber registrados hoy. Si hubo, regístrenlos en Caja antes de ver qué faltó.</p>':''}
   <p class="gris">Anoten lo que ven. Si algo ya no hay, pongan 0. Lo que quede vacío no se cuenta.</p></div>
   ${porGrupo(lista()).map(([g,L])=>`<div class="tarj"><h2 style="padding:16px 18px 4px">${g}</h2>${L.map(a=>`<div class="ivf"><b>${esc(a.n)}</b><div>${a.pza>1?campo(a,'p',a.por+'s de '+nm(a.pza))+campo(a,'s','sueltas'):campo(a,'s',a.u)}</div></div>`).join('')}</div>`).join('')}
   <div class="guardar"><button class="btn rojo" data-i="contado">Guardar conteo</button></div>`;
@@ -146,8 +149,10 @@ function guardarConteo(){
   if(v.querySelector('[data-malo]'))return toast('Hay una cantidad mal escrita, está en rojo',true);
   const q={};lista().forEach(a=>{const b=borr[a.id]||{},p=num(b.p),s=num(b.s);if(p===null&&s===null)return;q[a.id]=(p||0)*a.pza+(s||0);});
   const n=Object.keys(q).length,t=lista().length;if(!n)return toast('Todavía no anotan nada',true);
+  const mo=momentoDe(Object.keys(M.uso[M.T]||{}).length>0);
+  if(mo==='cierre'&&new Date().getHours()<16&&vivas().length&&!confirm('Todavía es hora de venta. Lo que vendan hoy después de este conteo no se va a descontar. Es mejor contar al cerrar. Guardar de todos modos?'))return;
   if(n<t&&!confirm(`Contaron ${n} de ${t}. Guardar así?`))return;
-  const id=nid();Gastos.poner([{id,r:[id,'inv',['c',hoy(),hm(),momento,sep(App.quien),junta(q)].join('|'),0]}]);borr={};S.del('conteo');M=calcular();resultado(M.C.find(c=>c.id===id));tab='hoy';history.replaceState(null,'','#inventario');App.arg='';pintar();toast('Conteo guardado');
+  const id=nid();Gastos.poner([{id,r:[id,'inv',['c',hoy(),hm(),mo,sep(App.quien),junta(q)].join('|'),0]}]);borr={};solo='diario';momento=elegido='';S.del('conteo');S.del('conteo_solo');M=calcular();resultado(M.C.find(c=>c.id===id));tab='hoy';history.replaceState(null,'','#inventario');App.arg='';pintar();toast('Conteo guardado');
 }
 function resultado(c){
   const L=M.dif[c.id].slice().sort((a,b)=>a.pesos-b.pesos),mal=L.filter(x=>!x.normal),t=mal.reduce((a,x)=>a+x.pesos,0);
@@ -237,8 +242,8 @@ setInterval(()=>{if(App.vista!=='inventario'||!App.dentro||document.hidden||!ven
 v.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.art)ficha(d.art);else if(d.coc)cocinar(d.coc);else if(d.duda)corregir(d.duda);else if(d.mov)verMov(d.mov);
-  else if(d.solo){solo=d.solo;pintar();}else if(d.mom){momento=d.mom;pintar();}
-  else if(d.i==='primero'){solo='todo';location.hash='#inventario/contar';}else if(d.i==='contado')guardarConteo();else if(d.i==='tiro')tirar();else if(d.i==='wa')whats();else if(d.i==='otra'){error='';pintar();}else if(d.i==='subir')Gastos.subir();
+  else if(d.solo){solo=d.solo;S.set('conteo_solo',solo);pintar();}else if(d.mom){momento=d.mom;elegido=hoy();pintar();}
+  else if(d.i==='primero'){solo='todo';S.set('conteo_solo',solo);location.hash='#inventario/contar';}else if(d.i==='contado')guardarConteo();else if(d.i==='tiro')tirar();else if(d.i==='wa')whats();else if(d.i==='otra'){error='';pintar();}else if(d.i==='subir')Gastos.subir();
   else if(d.i==='nuevo'){location.hash='#costos';setTimeout(()=>document.querySelector('[data-ct="insumos"]').click(),50);toast('Agrégalo con Agregar insumo y guarda los cambios');}
 });
 $('dlg').addEventListener('click',e=>{const b=e.target.closest('[data-art]');if(b&&App.vista==='inventario'){$('dlgC').onclick=$('dlgC').onchange=null;ficha(b.dataset.art);}});

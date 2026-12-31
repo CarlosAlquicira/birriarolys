@@ -162,7 +162,12 @@ $('guardar').onclick=async()=>{
   if(document.querySelector('[data-malo]')){toast('Hay una cantidad mal escrita, está en rojo',true);return;}
   if([...C.insumos,...C.platos].some(x=>!x.n)){toast('Hay un nombre vacío',true);return;}
   const b=$('guardar'),dif=diferencias();b.disabled=true;b.textContent='Guardando';
-  try{const d=await servidor({accion:'guardar',rev,tablas:tablas(),cfg:C.cfg,cambios:dif});rev=d.rev;base=JSON.stringify(C);
+  const manda=()=>servidor({accion:'guardar',rev,tablas:tablas(),cfg:C.cfg,cambios:dif});
+  try{const d=await manda().catch(async e=>{
+      if(!e.viejo)throw e;
+      // Casi siempre lo que cambió fue un conteo, una compra o un ticket. Si nadie tocó costos, se guarda sobre lo último.
+      const x=await servidor({accion:'leer'}),mio=C,b0=base,r0=rev,a0=ajenos,c0=cambios;armar(x);const igual=base===b0;C=mio;cambios=c0;if(!igual){base=b0;rev=r0;ajenos=a0;throw e;}return manda();
+    });rev=d.rev;base=JSON.stringify(C);
     const f=new Date().toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'});cambios=[...dif.map(x=>[f,App.quien,...x]),...cambios];verCambios();sucio();toast('Costos guardados');}
   catch(e){toast(e.viejo?'Alguien más guardó antes. Anota tu cambio, toca Descartar y vuelve a hacerlo':'No se guardó: '+e.message,true);}
   finally{b.disabled=false;b.textContent='Guardar cambios';}
