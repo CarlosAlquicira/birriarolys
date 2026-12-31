@@ -7,7 +7,7 @@ const nombre=c=>esUE(c)?'Uber '+(c.codigoUE||''):/^\d+$/.test(String(c.mesa))?'M
 const quien=c=>[esUE(c)?c.cliente||'Uber Eats':c.mesero,c.hora].filter(Boolean).join(', ');
 function estado(c){
   if(c.cobro)return['Cobrada','ok'];
-  if(esUE(c))return['Entregada','ok']; // Uber se captura cuando ya se entregó
+  if(esUE(c))return c.revisar?['Revisar','nueva']:['Entregada','ok']; // Uber se captura cuando ya se entregó
   return c.estado==='pendiente'?['Nueva','nueva']:['Por cobrar','cobrar'];
 }
 const abierta=c=>!esUE(c)&&!c.cobro;
@@ -26,7 +26,7 @@ function pintar(){
   v.className=App.arg&&k?'con-detalle':'';
   v.innerHTML=`<header class="tit"><h1>Caja</h1><p>${todas.length?`Hoy van <b>${pesos(suma(todas,c=>c.total))}</b> en <b>${todas.length} comanda${todas.length>1?'s':''}</b>. Local ${pesos(suma(lo,c=>c.total))}, Uber ${pesos(suma(ue,c=>c.total))}.`:'Las comandas de mesero llegan solas.'}</p>
   <button class="btn" data-a="uber">Registrar Uber</button><button class="btn negro" data-a="corte">${App.esCaja?'Hacer corte':'Ver corte'}</button></header>
-  ${aviso&&comandas[aviso]?`<div class="aviso" role="status"><span>Nueva: ${esc(nombre(comandas[aviso]))}, ${pesos(comandas[aviso].total)}</span><button class="btn" data-a="ver">Ver</button></div>`:''}
+  ${TicketUber.banner()}${aviso&&comandas[aviso]?`<div class="aviso" role="status"><span>Nueva: ${esc(nombre(comandas[aviso]))}, ${pesos(comandas[aviso].total)}</span><button class="btn" data-a="ver">Ver</button></div>`:''}
   ${todas.length?`<div class="chips filtros">${[['todas','Todas'],['abiertas','Pendientes ('+n+')'],['cerradas','Cerradas']].map(([f,t])=>`<button class="chip" data-f="${f}" aria-pressed="${f===filtro}">${t}</button>`).join('')}</div>`:''}
   <div class="${todas.length?'dos':''} ${App.arg&&k?'abre':''}"><div class="lista">${L.map(([id,c])=>{const[t,cl]=estado(c);return`<a class="cmd ${cl==='nueva'?'nueva':''}" href="#caja/${esc(encodeURIComponent(id))}" ${id===k?'aria-current="true"':''}><span class="m"><b>${esc(nombre(c))}</b><span>${esc(quien(c))}</span></span><span class="d"><b>${pesos(c.total)}</b><span class="eti ${cl}">${t}</span></span></a>`;}).join('')||`<div class="tarj vacio">${todas.length?'No hay comandas aquí.':'Todavía no hay comandas.'+(PRUEBA?'<br>Para probar, carga unas de ejemplo.<br><br><button class="btn" data-a="ejemplo">Cargar comandas de ejemplo</button>':'')}</div>`}</div>${k?detalle(k):''}</div>`;
 }
@@ -35,7 +35,8 @@ function detalle(k){
   return`<section class="det" aria-label="Detalle"><div class="cab"><h2>${esc(nombre(c))}</h2><span>${esc(quien(c))}</span></div><div class="cue">
   ${personas(c).map((p,pi,A)=>`${A.length>1&&p.nombre?`<p class="per">${esc(p.nombre)}</p>`:''}${(p.items||[]).map((i,ii)=>`<div class="it">${ed?`<span class="mm"><button data-q="-1" data-pi="${pi}" data-ii="${ii}" aria-label="Quitar uno de ${esc(i.nombre)}">−</button><b>${esc(i.qty)}</b><button data-q="1" data-pi="${pi}" data-ii="${ii}" aria-label="Agregar uno de ${esc(i.nombre)}">+</button></span>`:`<b>${esc(i.qty)}</b>`}<span class="n">${esc(i.nombre)}${i.comentario?`<small>${esc(i.comentario)}</small>`:''}</span><b>${pesos(i.subtotal)}</b></div>`).join('')}`).join('')}
   ${c.nota?`<p class="nota">${esc(c.nota)}</p>`:''}
-  <div class="tot"><span>Total</span><span class="anton">${pesos(c.total)}</span></div>
+  ${c.revisar?`<p class="nota">Revisa este pedido: ${esc(c.revisar)}.</p><button class="btn" style="width:100%;margin-top:8px" data-a="revisado">Ya lo revisé</button>`:''}
+  <div class="tot"><span>${c.ticketUber?'Lo que deposita Uber':'Total'}</span><span class="anton">${pesos(c.total)}</span></div>${c.ticketUber?`<p class="gris">El cliente pagó ${pesos(c.ticketUber)} en Uber.</p>`:''}
   ${c.cobro?`<p class="nota" style="background:#DDF0E3;margin:0 0 4px">Cobrada con ${esc(c.cobro.metodo)} a las ${esc(c.cobro.hora)}: ${pesos(c.cobro.totalCobrado)}${c.cobro.propina?', con '+pesos(c.cobro.propina)+' de propina':''}</p><button class="btn" style="width:100%" data-a="cobrar">Corregir cobro</button>`:esUE(c)?'':`<button class="btn rojo grande" data-a="cobrar">Cobrar ${pesos(c.total)}</button>`}
   ${esUE(c)?'':`<div class="seg" role="group" aria-label="Estado">${[['pendiente','Pendiente'],['lista','Lista'],['entregado','Entregada']].map(([e,t])=>`<button data-e="${e}" aria-pressed="${c.estado===e}">${t}</button>`).join('')}</div>`}
   <div class="acc">${c.cobro?'':`<button class="btn" data-a="agregar">Agregar</button><button class="btn ${ed?'negro':''}" data-a="editar">${ed?'Listo':'Editar'}</button>`}${App.esCaja?'<button class="btn" data-a="imprimir">Imprimir</button>':''}<button class="btn liso" data-a="cancelar">Cancelar</button></div>
@@ -53,6 +54,7 @@ const cantidad=intenta(async(k,pi,ii,d)=>{
   i.qty+=d;if(i.qty<=0)c.personas[pi].items.splice(ii,1);await guardarItems(k,c);
 });
 const ponEstado=intenta(async(k,e)=>{await fresca(k);await App.json('/comandas/'+k+'/estado',{m:'PUT',v:e});comandas[k].estado=e;pintar();});
+const revisado=intenta(async k=>{await fresca(k);await App.json('/comandas/'+k+'/revisar',{m:'DELETE'});delete comandas[k].revisar;pintar();});
 const cancelar=intenta(async k=>{
   const c=await fresca(k),m=(prompt('Motivo para cancelar '+nombre(c)+' por '+pesos(c.total)+':')||'').trim();if(!m){toast('No se canceló, falta el motivo',true);return;}
   await App.json('/comandas/'+k,{m:'DELETE'});delete comandas[k];
@@ -99,16 +101,19 @@ function uber(){
   const O=opciones('uber'),car={};
   abrirDlg('Registrar Uber',`<div class="par"><label>Cliente<input class="campo" id="uCl"></label><label>Código<input class="campo" id="uCo" autocapitalize="characters"></label></div>
   <div class="par"><label>Hora<input class="campo" id="uHo" value="${esc(horaTxt())}"></label><label>Foto del ticket<button type="button" class="btn" id="uFo">Leer foto</button></label></div>
+  <div class="par"><label>Ticket en PDF<button type="button" class="btn" id="uPd">Registrar PDF</button></label>${App.esCaja?`<label>${TicketUber.estado==='bien'?'Leyendo '+esc(TicketUber.carpeta):'Registro automático'}<button type="button" class="btn" id="uCa">${TicketUber.estado==='bien'?'Cambiar carpeta':'Elegir carpeta'}</button></label>`:''}</div><input type="file" id="uPi" accept="application/pdf,.pdf" multiple hidden>
   <input type="file" id="uFi" accept="image/*" hidden><p class="nota" id="uSt" role="status" style="white-space:pre-line;margin:0" hidden></p><div id="uMe"></div>
   <div class="tot" style="padding:4px 0"><span>Lo que deposita Uber</span><span class="anton" id="uTo"></span></div><button class="btn rojo grande" id="uOk">Registrar pedido</button>`);
   const lineas=()=>Object.values(car).map(x=>({...x}));
   const pinta=()=>{$('uMe').innerHTML=O.map((c,a)=>`<p class="leg" style="margin-top:8px">${esc(c.cat)}</p><div class="grid2">${c.L.map((x,b)=>{const q=(car[x.pid]||{}).qty;return`<div class="fila" style="gap:4px"><button type="button" class="prod crece" data-m="${a}|${b}" aria-pressed="${!!q}" ${x.off?'disabled':''}>${q?q+' × ':''}${esc(x.n)}<b>${x.off?'Agotado':pesos(x.p)}</b></button>${q?`<span class="mm"><button type="button" data-r="${esc(x.pid)}" aria-label="Quitar uno de ${esc(x.n)}">−</button></span>`:''}</div>`;}).join('')}</div>`).join('');$('uTo').textContent=pesos(RM.aplicar(lineas(),RM.vigentes('uber')));};pinta();
   $('uMe').onclick=e=>{const m=e.target.closest('[data-m]'),r=e.target.closest('[data-r]');if(m){const[a,b]=m.dataset.m.split('|'),x=O[a].L[b];if(!car[x.pid])car[x.pid]={pid:x.pid,nombre:x.n,qty:0,precio:x.p,com:''};car[x.pid].qty++;}else if(r){if(--car[r.dataset.r].qty<=0)delete car[r.dataset.r];}else return;pinta();};
-  $('uFo').onclick=()=>$('uFi').click();
+  $('uFo').onclick=()=>$('uFi').click();$('uPd').onclick=()=>$('uPi').click();if($('uCa'))$('uCa').onclick=()=>TicketUber.conectar().then(()=>{if(TicketUber.estado==='bien')cerrarDlg();},e=>toast(e.message,true));
+  $('uPi').onchange=async()=>{const F=[...$('uPi').files];if(!F.length)return;$('uPd').disabled=true;let ok=true;for(const f of F)try{await TicketUber.archivo(f);}catch(e){ok=false;toast(/HTTP|fetch|network|Load/i.test(e.message)?'No se registró. Revisa la conexión':e.message,true);}if(ok)cerrarDlg();else if($('uPd')){$('uPd').disabled=false;$('uPi').value='';}};
   $('uFi').onchange=async()=>{const f=$('uFi').files[0],st=$('uSt');if(!f)return;st.hidden=false;st.textContent='Leyendo el ticket, tarda unos 20 segundos';
     try{if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.append(s);});
       const r=await Tesseract.recognize(f,'spa');if($('uSt')===st)parseUETicket(r.data.text);}catch(e){st.textContent='No se pudo leer la foto. Captura los datos a mano.';}};
   $('uOk').onclick=intenta(async()=>{const L=lineas();if(!L.length)throw new Error('Marca los productos primero');
+    const co=limpio($('uCo').value).toUpperCase();if(co&&Object.values(comandas).some(c=>esUE(c)&&String(c.codigoUE).toUpperCase()===co)&&!confirm('El pedido '+co+' ya está registrado. ¿Registrarlo otra vez?'))return;
     const promos=RM.vigentes('uber'),total=RM.aplicar(L,promos),cl=limpio($('uCl').value)||'Cliente UE';$('uOk').disabled=true;
     try{await App.json('/comandas',{m:'POST',v:{mesa:'Uber Eats',mesero:'UberEats',cliente:cl,codigoUE:limpio($('uCo').value)||'UE'+String(Date.now()).slice(-4),canal:'ubereats',hora:limpio($('uHo').value)||horaTxt(),fecha:fechaTxt(),timestamp:Date.now(),total,nota:'',promos,personas:[{nombre:cl,items:L}],estado:'entregado'}});cerrarDlg();toast('Pedido de Uber registrado');poll();}
     finally{if($('uOk'))$('uOk').disabled=false;}});
@@ -171,7 +176,7 @@ v.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const k=elegida(),a=b.dataset.a,d=b.dataset;
   if(d.f){filtro=d.f;pintar();}else if(d.e)ponEstado(k,d.e);else if(d.q)cantidad(k,+d.pi,+d.ii,+d.q);
   else if(a==='uber')uber();else if(a==='corte')corte();else if(a==='cobrar')cobrar(k);else if(a==='agregar')agregar(k);else if(a==='editar'){editar=editar===k?'':k;pintar();}
-  else if(a==='imprimir')imprimir(TK.cuenta(comandas[k]));else if(a==='cancelar')cancelar(k);else if(a==='ver'){const x=aviso;aviso=null;location.hash='#caja/'+encodeURIComponent(x);pintar();}
+  else if(a==='imprimir')imprimir(TK.cuenta(comandas[k]));else if(a==='cancelar')cancelar(k);else if(a==='ubCon'||a==='ubVisto')TicketUber.accion(a);else if(a==='revisado')revisado(k);else if(a==='ver'){const x=aviso;aviso=null;location.hash='#caja/'+encodeURIComponent(x);pintar();}
   else if(a==='ejemplo')ejemplo().catch(()=>toast('No se pudieron cargar',true));
 });
 async function ejemplo(){
