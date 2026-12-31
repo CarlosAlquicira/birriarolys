@@ -19,7 +19,7 @@ function armar(d){
     insumos:T.Insumos.map(r=>({id:r[0],n:String(r[1]),u:String(r[2]),costo:Number(r[3])||0,cant:Number(r[4])||0})),
     preps:T.Preparaciones.map(r=>({id:r[0],n:String(r[1]),merma:Number(r[2])||0,ing:L(r[0],'ing'),out:T.Salidas.filter(s=>s[0]===r[0]).map(s=>({id:s[1],n:String(s[2]),pct:Number(s[3]),rinde:Number(s[4]),u:String(s[5])}))})),
     platos:T.Platillos.map(r=>({id:r[0],n:String(r[1]),local:n(r[2]),uber:n(r[3]),rappi:n(r[4]),didi:n(r[5]),ml:String(r[6]),mu:String(r[7]),nota:String(r[8]),ing:L(r[0],'ing'),emp:L(r[0],'emp')}))};
-  ajenos=T.Renglones.filter(r=>['gasto','fijo','venta'].includes(r[1]));Gastos.tomar(T);
+  ajenos=T.Renglones.filter(r=>['gasto','fijo','venta','inv'].includes(r[1]));Gastos.tomar(T);
   rev=d.rev;cambios=d.cambios||[];base=JSON.stringify(C);
 }
 function tablas(){
@@ -171,9 +171,9 @@ $('descartar').onclick=async()=>{if(!confirm('Descartar los cambios sin guardar?
 async function entrar(){armar(await servidor({accion:'leer'}));$('toast').hidden=true;todo();}
 App.vistas.costos={pintar(){if(C&&!$('v-costos').querySelector('[data-malo]'))platos();}};
 // Lo que usa Gastos: guarda sobre las mismas tablas sin perder cambios de costos sin guardar
-function alDia(d,antes){if(!C)return;if(JSON.stringify(C)===base){const c=cambios;armar(d);cambios=d.cambios||c;todo();}else if(rev===antes){rev=d.rev;ajenos=d.tablas.Renglones.filter(r=>['gasto','fijo','venta'].includes(r[1]));}}
+function alDia(d,antes){if(!C)return;if(JSON.stringify(C)===base){const c=cambios;armar(d);cambios=d.cambios||c;todo();}else if(rev===antes){rev=d.rev;ajenos=d.tablas.Renglones.filter(r=>['gasto','fijo','venta','inv'].includes(r[1]));}}
 const porCompra=i=>uni(i)!==i.u?i.costo:unit(i);
-return{entrar,servidor,alDia,uber:()=>C?C.cfg.uber:0,
+return{entrar,servidor,alDia,datos:()=>C,uni,ref,uber:()=>C?C.cfg.uber:0,
   insumos:()=>C?[...C.insumos].sort((a,b)=>a.n.localeCompare(b.n)).map(i=>({id:i.id,n:i.n,u:i.u,por:i.u,porCompra:porCompra(i)})):[],
   lista:()=>C?C.platos.map(p=>{const c=costeo(p);return{n:p.n,local:p.local,uber:p.uber,costo:c.ing+c.emp+c.merma};}):[],
   ponPrecio(id,p){const i=C&&C.insumos.find(x=>x.id===id);if(!i)return false;i.costo=RM.r2(uni(i)!==i.u?p:p*i.cant);insumos();sucio();document.querySelector('[data-ct="insumos"]').click();return true;},

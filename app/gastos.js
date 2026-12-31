@@ -1,7 +1,7 @@
 // Compras, gastos fijos y resultado del mes. Se guarda en el Sheet de costos, con la misma clave.
 // Cada registro es un renglón de la tabla Renglones: [id, tipo, datos separados por |, monto].
 const Gastos=(()=>{
-const v=$('v-gastos'),K='gastos_pend',TIPOS=['gasto','fijo','venta'];
+const v=$('v-gastos'),K='gastos_pend',TIPOS=['gasto','fijo','venta','inv'];
 const COMIDA=['Carne','Tortillas','Queso','Verdura y chiles','Abarrotes','Bebidas','Empaque'],OTROS=['Limpieza','Reparaciones','Equipo','Otro'];
 const PERI={mes:['al mes',1],bimestre:['al bimestre',.5],quincena:['a la quincena',2],semana:['a la semana',52/12],anio:['al año',1/12],meta:['al mes, meta',0]};
 const TERMINAL=.0406,CON_TARJETA=.69; // 3.5% más IVA; parte del local que paga con tarjeta, sep a nov 2026
@@ -16,10 +16,12 @@ const guardaP=()=>S.set(K,JSON.stringify(pend));
 const aplicar=(L,ops)=>{for(const o of ops){L=L.filter(r=>r[0]!==o.id);if(o.r)L.push(o.r);}return L;};
 const filas=()=>aplicar(base,pend);
 const lee={
-  gasto:r=>{const[f,c,q,p,u,i,n,w]=String(r[2]).split('|');return{id:r[0],m:+r[3]||0,fecha:f,cat:c,que:q,pago:p,puso:u,ins:i,cant:+n||0,quien:w};},
+  gasto:r=>{const[f,c,q,p,u,i,n,w,h,t,d]=String(r[2]).split('|');return{id:r[0],m:+r[3]||0,fecha:f,cat:c,que:q,pago:p,puso:u,ins:i,cant:+n||0,quien:w,hora:h||'',tienda:t||'',duda:d||''};},
   fijo:r=>{const[n,p,d,h]=String(r[2]).split('|');return{id:r[0],m:+r[3]||0,n,per:PERI[p]?p:'mes',desde:d||'',hasta:h||''};},
   venta:r=>{const[mm,l,u,b,c,ok]=String(r[2]).split('|');return{id:r[0],mes:mm,local:+l||0,uber:+u||0,bruto:+b||0,receta:+c||0,ok:ok==='1'};}
 };
+// hora, tienda y duda los usan Inventario y los tickets de Drive
+const datos=g=>[g.fecha,g.cat,sep(g.que),g.pago,g.puso,g.ins||'',g.ins?g.cant:'',sep(g.quien),g.hora||'',sep(g.tienda||''),sep(g.duda||'')].join('|');
 const todos=t=>filas().filter(r=>r[1]===t).map(lee[t]);
 // ── Guardado: primero en este equipo y luego en Sheets, sobre lo último que haya ──
 const refUnica=r=>r[0]+'|'+r[2]+'|'+r[3];
@@ -36,7 +38,7 @@ async function subir(){
       catch(e){if(!e.viejo)throw e;}
     }
   }catch(e){fallo=e.message;}
-  finally{corriendo=false;estado();if(!pend.length&&App.vista==='gastos'&&tab!=='registrar'&&!v.contains(document.activeElement))pintar();}
+  finally{corriendo=false;estado();if(typeof Inventario!=='undefined')Inventario.guardado();if(!pend.length&&App.vista==='gastos'&&tab!=='registrar'&&!v.contains(document.activeElement))pintar();}
 }
 function tomar(t){base=t.Renglones.filter(r=>TIPOS.includes(r[1]));}
 function estado(){const e=$('gEst');if(!e)return;const n=pend.length;e.innerHTML=n?`<span>${corriendo?'Guardando':fallo?'Guardado solo en este equipo. '+esc(fallo)+'.':'Falta subir'} ${n} ${n>1?'registros':'registro'}</span>${corriendo?'':'<button class="btn" data-g="subir">Subir</button>'}`:`<span>${PRUEBA?'Prueba: no se guarda':'Todo guardado'}</span>`;}
@@ -65,7 +67,7 @@ function registrar(){
   <div class="par"><label>Día<input class="campo" type="date" id="gD" max="${hoy()}" value="${esc(fecha)}" required></label><label>Dónde o qué<input class="campo" id="gQ" list="gL" maxlength="60" value="${e?esc(e.que):''}" placeholder="Opcional"></label></div><datalist id="gL">${q.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
   <div><p class="leg">Cómo se pagó</p><div class="chips">${['Efectivo','Tarjeta','Transferencia'].map(c=>chip('pago',c,pago)).join('')}</div></div>
   <div><p class="leg">Quién puso el dinero</p><div class="chips">${['Caja','Carlos','Chucho'].map(c=>chip('puso',c,puso)).join('')}</div></div>
-  <details ${e&&e.ins?'open':''}><summary>Anotar cantidad para revisar recetas</summary><div class="par"><label>Insumo<select class="campo" id="gI"><option value="">Ninguno</option>${I.map(i=>`<option value="${esc(i.id)}" ${e&&e.ins===i.id?'selected':''}>${esc(i.n)}, ${esc(i.u)}</option>`).join('')}</select></label><label>Cantidad<input class="campo" id="gC" inputmode="decimal" value="${e&&e.cant?e.cant:''}" placeholder="Ej. 10"></label></div></details>
+  <details ${e&&e.ins?'open':''}><summary>Anotar cantidad para inventario y recetas</summary><div class="par"><label>Insumo<select class="campo" id="gI"><option value="">Ninguno</option>${I.map(i=>`<option value="${esc(i.id)}" ${e&&e.ins===i.id?'selected':''}>${esc(i.n)}, ${esc(i.u)}</option>`).join('')}</select></label><label>Cantidad<input class="campo" id="gC" inputmode="decimal" value="${e&&e.cant?e.cant:''}" placeholder="Ej. 10"></label></div></details>
   <button class="btn rojo grande">${e?'Guardar cambios':'Guardar y seguir'}</button>${e?`<div class="acc" style="margin:0"><button type="button" class="btn" data-g="no">Cancelar</button><button type="button" class="btn liso" data-bo="${esc(e.id)}">Borrar</button></div>`:'<p class="gris">Si no tienes los tickets, anota el total de la semana o del mes. Renta, sueldos, luz, gas y gasolina van en el panel, en Dinero.</p>'}</form>
   ${ult.length&&!e?`<div class="tarj"><h2 style="padding:16px 18px 0">Últimos registros</h2>${ult.map(fila).join('')}</div>`:''}`;
 }
@@ -98,10 +100,10 @@ v.addEventListener('click',e=>{
 v.addEventListener('submit',e=>{
   if(e.target.id!=='gF')return;e.preventDefault();const m=dinero($('gM').value),f=$('gD').value,i=$('gI').value,n=dinero($('gC').value);
   if(!(m>0))return toast('Revisa cuánto pagaron',true);if(!/^\d{4}-\d{2}-\d{2}$/.test(f)||f>hoy())return toast('Revisa el día',true);if(i&&!(n>0))return toast('Falta la cantidad del insumo',true);
-  const id=editar||nid(),era=!!editar;fecha=f;mes=f.slice(0,7);editar=null;if(era)tab='compras';
-  poner([{id,r:[id,'gasto',[f,cat,sep($('gQ').value),pago,puso,i,i?n:'',sep(App.quien)].join('|'),RM.r2(m)]}]);toast((era?'Corregido: ':'Guardado: ')+pesos(m)+' de '+cat);if(!era)$('gM').focus({preventScroll:true});scrollTo(0,0);
+  const id=editar||nid(),era=!!editar,y=era&&todos('gasto').find(g=>g.id===id)||{hora:f===hoy()?new Date().toTimeString().slice(0,5):''};fecha=f;mes=f.slice(0,7);editar=null;if(era)tab='compras';
+  poner([{id,r:[id,'gasto',datos({...y,fecha:f,cat,que:$('gQ').value,pago,puso,ins:i,cant:n,quien:App.quien,duda:''}),RM.r2(m)]}]);toast((era?'Corregido: ':'Guardado: ')+pesos(m)+' de '+cat);if(!era)$('gM').focus({preventScroll:true});scrollTo(0,0);
 });
 addEventListener('online',()=>subir());
 App.vistas.gastos={pintar(){pintar();subir();}};
-return{tomar,pendientes:()=>pend.length};
+return{tomar,poner,subir,filas,todos,datos,categorias:[...COMIDA,...OTROS],pendientes:()=>pend.length};
 })();

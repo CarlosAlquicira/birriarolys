@@ -30,7 +30,7 @@ const App={
     this.vista=v;this.arg=a.join('/');cerrarDlg();
     const pide=!this.fb?'conectar':(v!=='caja'&&v!=='mas'&&!this.dentro)?'entrada':v;
     document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+pide);
-    const act=innerWidth<=820&&['promos','ajustes'].includes(v)?'mas':v;
+    const act=innerWidth<=820&&['promos','ajustes','costos'].includes(v)?'mas':v;
     document.querySelectorAll('#lado a').forEach(x=>x.dataset.v===act?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
     if(pide===v)this.vistas[v].pintar();else if(pide==='entrada'){$('quien').value=this.quien;(this.quien?$('clave'):$('quien')).focus({preventScroll:true});}
     scrollTo(0,0);
@@ -67,4 +67,4 @@ const App={
     if(this.clave&&this.quien)this.entrar().then(()=>this.ir(),()=>{this.clave='';});
   }
 };
-App.vistas.mas={pintar(){$('v-mas').innerHTML=`<header class="tit"><h1>Más</h1></header><div class="tarj enlaces">${PRUEBA?'':'<a href="panel.html">Panel</a>'}<a href="#promos">Promociones</a><a href="#ajustes">Ajustes</a><a href="#ajustes/movs">Movimientos</a></div>${App.dentro?'<button class="btn" id="salir">Cerrar sesión en este equipo</button>':''}`;if($('salir'))$('salir').onclick=()=>App.salir();}};
+App.vistas.mas={pintar(){$('v-mas').innerHTML=`<header class="tit"><h1>Más</h1></header><div class="tarj enlaces">${PRUEBA?'':'<a href="panel.html">Panel</a>'}<a href="#costos">Costos</a><a href="#promos">Promociones</a><a href="#ajustes">Ajustes</a><a href="#ajustes/movs">Movimientos</a></div>${App.dentro?'<button class="btn" id="salir">Cerrar sesión en este equipo</button>':''}`;if($('salir'))$('salir').onclick=()=>App.salir();}};

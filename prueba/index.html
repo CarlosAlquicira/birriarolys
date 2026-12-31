@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../roly-caja-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../app/app.css?v=8">
+<link rel="stylesheet" href="../app/app.css?v=9">
 <style>.pun{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border:2px solid var(--amar);border-radius:8px;padding:12px 14px;margin:0 0 14px}.pun .crece{flex:1 1 190px;min-width:0}.pun b,.pun .crece span{display:block}.qrc{width:240px;margin:0 auto;padding:12px;background:#fff}.qrc svg{display:block;width:100%;height:auto}</style>
 </head>
 <body>
@@ -20,7 +20,8 @@
   <a href="#caja" data-v="caja"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18v12H3zM7 8V4h10v4M7 13h10"/></svg>Caja</a>
   <a href="#menu" data-v="menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>Menú</a>
   <a href="#promos" data-v="promos" class="compu">Promociones</a>
-  <a href="#costos" data-v="costos"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M16 7H10a2.5 2.5 0 0 0 0 5h4a2.5 2.5 0 0 1 0 5H8"/></svg>Costos</a>
+  <a href="#inventario" data-v="inventario"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9"/></svg>Inventario</a>
+  <a href="#costos" data-v="costos" class="compu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M16 7H10a2.5 2.5 0 0 0 0 5h4a2.5 2.5 0 0 1 0 5H8"/></svg>Costos</a>
   <a href="#gastos" data-v="gastos"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Gastos</a>
   <a href="#ventas" data-v="ventas"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-7M21 20H2"/></svg>Ventas</a>
   <a href="#puntos" data-v="puntos" class="compu">Puntos</a>
@@ -53,6 +54,7 @@
     <div id="t-platos"></div><div id="t-insumos" hidden></div><div id="t-preps" hidden></div><div id="t-ajustes" hidden></div><div id="t-cambios" hidden></div>
     <div class="guardar" id="barra" hidden><button class="btn" id="descartar">Descartar</button><button class="btn rojo" id="guardar">Guardar cambios</button></div>
   </section>
+  <section id="v-inventario" hidden></section>
   <section id="v-gastos" hidden></section>
   <section id="v-ventas" hidden></section>
   <section id="v-puntos" hidden></section>
@@ -62,7 +64,8 @@
 </div>
 <dialog id="dlg" aria-labelledby="dlgT"><div class="dcab"><h2 id="dlgT"></h2><button type="button" class="btn liso" id="dlgX">Cerrar</button></div><div id="dlgC"></div></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
-<script src="config.js?v=3"></script><script src="../app/menu.js?v=3"></script><script src="../ticket.js?v=6"></script><script src="../app/tickets.js?v=3"></script><script src="../app/app.js?v=4"></script><script src="qr.js?v=1"></script><script src="caja.js?v=2"></script><script src="puntos.js?v=3"></script><script src="../app/admin.js?v=4"></script><script src="../app/costos.js?v=4"></script><script src="../app/gastos.js?v=3"></script><script src="../app/ventas.js?v=8"></script>
+<script src="config.js?v=3"></script><script src="../app/menu.js?v=3"></script><script src="../ticket.js?v=6"></script><script src="../app/tickets.js?v=3"></script><script src="../app/app.js?v=5"></script><script src="qr.js?v=1"></script><script src="caja.js?v=3"></script><script src="puntos.js?v=3"></script><script src="../app/admin.js?v=4"></script><script src="../app/costos.js?v=5"></script><script src="../app/gastos.js?v=4"></script><script src="../app/ventas.js?v=8"></script>
+<script src="../app/inventario.js?v=1"></script>
 <script>App.arrancar();</script>
 </body>
 </html>

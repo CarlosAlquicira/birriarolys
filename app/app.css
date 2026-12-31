@@ -163,3 +163,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 /* Logo arriba en el celular. Se quita en las pantallas de entrada, que ya lo traen */
 .barra{background:var(--negro);justify-content:center;padding:calc(8px + env(safe-area-inset-top)) 16px 9px}.barra img{height:46px;width:auto;display:block}
 #lado[hidden]~#lona .barra,#lona:has(>main>.entrada:not([hidden])) .barra{display:none!important}
+/* Inventario */
+#v-inventario a.chip{color:var(--negro);text-decoration:none;display:flex;align-items:center;justify-content:center}#v-inventario a.chip[aria-current]{background:var(--negro);color:#fff}
+#v-inventario .ivl{display:flex;flex-direction:column;gap:14px}#v-inventario .gfi .eti{flex:0 0 auto}
+.ivf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;border-bottom:1px solid var(--linea)}.ivf:last-child{border:0}.ivf>b{flex:1;min-width:0;font-weight:600;font-size:18px}.ivf>div{display:flex;gap:8px;flex:0 0 auto}
+.ivc{width:104px;gap:3px;font-weight:400}.ivc .campo{text-align:right}.ivc small{color:var(--gris);font-size:13px;text-align:right}
+@media(max-width:820px){.ivf{padding:10px 14px}.ivc{width:88px}#lado a[data-v=inventario]{letter-spacing:-.03em}}
+.gfi small .eti{font-size:14px}.gfi small .eti.cobrar,.gfi small .eti.off{color:var(--negro)}

@@ -71,7 +71,7 @@ const num=s=>{const t=String(s??'').replace(/[$\s%]/g,'').replace(',','.');if(t=
 const m2=n=>'$'+(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pc=n=>(n*100).toFixed(1)+'%';
 const APPS={uber:'Uber Eats',rappi:'Rappi',didi:'DiDi Food'};
-let C=null,base='',rev=0,clave='',quien=localStorage.getItem('rolys_admin_quien')||'',abierto=null,cambios=[],buscar='';
+let C=null,base='',rev=0,clave='',quien=localStorage.getItem('rolys_admin_quien')||'',abierto=null,cambios=[],buscar='',ajenos=[];
 function toast(t,e){const x=$('toast');x.textContent=t;x.className=e?'err':'';x.hidden=false;clearTimeout(x._t);x._t=setTimeout(()=>x.hidden=true,3600);}
 async function servidor(o){
   let r;try{r=await fetch(RM.SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({tipo:'costos',clave,quien,...o})});}
@@ -83,7 +83,7 @@ async function servidor(o){
 }
 // ── Datos ──
 function armar(d){
-  const T=d.tablas,L=(id,t)=>T.Renglones.filter(r=>r[0]===id&&r[1]===t).map(r=>({ref:String(r[2]),q:Number(r[3])||0})), n=v=>v===''||v==null?null:Number(v);
+  ajenos=d.tablas.Renglones.filter(r=>!['ing','emp'].includes(r[1]));const T=d.tablas,L=(id,t)=>T.Renglones.filter(r=>r[0]===id&&r[1]===t).map(r=>({ref:String(r[2]),q:Number(r[3])||0})), n=v=>v===''||v==null?null:Number(v);
   C={cfg:{tarjeta:+d.cfg.tarjeta,merma:+d.cfg.merma,uber:+d.cfg.uber,rappi:+d.cfg.rappi,didi:+d.cfg.didi},
     insumos:T.Insumos.map(r=>({id:r[0],n:String(r[1]),u:String(r[2]),costo:Number(r[3])||0,cant:Number(r[4])||0})),
     preps:T.Preparaciones.map(r=>({id:r[0],n:String(r[1]),merma:Number(r[2])||0,ing:L(r[0],'ing'),out:T.Salidas.filter(s=>s[0]===r[0]).map(s=>({id:s[1],n:String(s[2]),pct:Number(s[3]),rinde:Number(s[4]),u:String(s[5])}))})),
@@ -96,7 +96,7 @@ function tablas(){
   C.platos.forEach(p=>['ing','emp'].forEach(t=>p[t].forEach(l=>R.push([p.id,t,l.ref,l.q]))));
   return {Insumos:C.insumos.map(i=>[i.id,i.n,i.u,i.costo,i.cant]),Preparaciones:C.preps.map(p=>[p.id,p.n,p.merma]),
     Salidas:C.preps.flatMap(p=>p.out.map(o=>[p.id,o.id,o.n,o.pct,o.rinde,o.u])),
-    Platillos:C.platos.map(p=>[p.id,p.n,v(p.local),v(p.uber),v(p.rappi),v(p.didi),p.ml,p.mu,p.nota]),Renglones:R};
+    Platillos:C.platos.map(p=>[p.id,p.n,v(p.local),v(p.uber),v(p.rappi),v(p.didi),p.ml,p.mu,p.nota]),Renglones:[...R,...ajenos]};
 }
 // ── Cálculo (mismas fórmulas del Excel) ──
 const unit=i=>i.cant?i.costo/i.cant:0;

@@ -138,7 +138,7 @@ function corte(){
   abrirDlg('Corte del día',`<p class="gris">${esc(new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}))}</p>${falta.length?`<p class="nota" style="margin:0">Faltan por cobrar: ${falta.map(c=>esc(nombre(c))+' '+pesos(c.total)).join(', ')}</p>`:''}
   <div class="cors">${canal('Local',lo,'comanda','Venta sin propinas',r('Efectivo, '+ef.length,pesos(suma(ef,f)))+r('Tarjeta, '+ta.length,pesos(suma(ta,f)))+r('Propinas incluidas',pesos(suma(co,c=>c.cobro.propina)))+(falta.length?r('Por cobrar, '+falta.length,pesos(suma(falta,c=>c.total))):'')+r('Cobrado en local',pesos(suma(co,f)),1))}${canal('Uber',ue,'pedido','Lo que deposita','')}</div>
   <div>${r('Total vendido, '+n(T.length,'venta'),pesos(tot),1)}${r('Total cobrado con Uber',pesos(suma(co,f)+suma(ue,c=>c.total)))}</div>
-  ${App.esCaja?'<button class="btn" id="kI">Imprimir corte</button><button class="btn rojo grande" id="kC">Guardar y cerrar el día</button>':'<p class="gris">El día se cierra desde la compu de la caja.</p>'}`);
+  ${App.esCaja?'<button class="btn" id="kI">Imprimir corte</button><button class="btn rojo grande" id="kC">Guardar y cerrar el día</button>':'<p class="gris">El día se cierra desde la compu de la caja.</p>'}<a class="btn" href="#inventario/contar">Contar inventario</a>`);
   if(App.esCaja){$('kI').onclick=()=>imprimir(buildCorteTicket());$('kC').onclick=intenta(cerrarDia);}
 }
 async function cerrarDia(){
