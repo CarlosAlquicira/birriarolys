@@ -163,6 +163,7 @@ $('guardar').onclick=async()=>{
   if(PRUEBA){toast('En la prueba los costos no se guardan. Toca Descartar para regresarlos',true);return;}
   if(document.querySelector('[data-malo]')){toast('Hay una cantidad mal escrita, está en rojo',true);return;}
   if([...C.insumos,...C.platos].some(x=>!x.n)){toast('Hay un nombre vacío',true);return;}
+  const A0=JSON.parse(base),viejas=C.platos.map(p=>{const a=A0.platos.find(x=>x.id===p.id);return a?JSON.stringify([a.ing,a.emp])!==JSON.stringify([p.ing,p.emp])&&{id:p.id,ing:a.ing,emp:a.emp}:{id:p.id,...Inventario.previa(p.ml||p.n)};}).filter(Boolean);
   const b=$('guardar'),dif=diferencias();b.disabled=true;b.textContent='Guardando';
   const manda=()=>servidor({accion:'guardar',rev,tablas:tablas(),cfg:C.cfg,cambios:dif});
   try{const d=await manda().catch(async e=>{
@@ -170,7 +171,7 @@ $('guardar').onclick=async()=>{
       // Casi siempre lo que cambió fue un conteo, una compra o un ticket. Si nadie tocó costos, se guarda sobre lo último.
       const x=await servidor({accion:'leer'}),mio=C,b0=base,r0=rev,a0=ajenos,c0=cambios;armar(x);const igual=base===b0;C=mio;cambios=c0;if(!igual){base=b0;rev=r0;ajenos=a0;throw e;}return manda();
     });rev=d.rev;base=JSON.stringify(C);
-    const f=new Date().toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'});cambios=[...dif.map(x=>[f,App.quien,...x]),...cambios];verCambios();sucio();toast('Costos guardados');}
+    const f=new Date().toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'});cambios=[...dif.map(x=>[f,App.quien,...x]),...cambios];verCambios();sucio();if(viejas.length)Inventario.versiones(viejas);toast('Costos guardados'+(viejas.length?'. La receta nueva cuenta desde ahora':''));}
   catch(e){toast(e.viejo?'Alguien más guardó antes. Anota tu cambio, toca Descartar y vuelve a hacerlo':'No se guardó: '+e.message,true);}
   finally{b.disabled=false;b.textContent='Guardar cambios';}
 };
@@ -195,7 +196,7 @@ async function directo(cambia,dif){
 function alDia(d,antes){if(!C)return;if(JSON.stringify(C)===base){const c=cambios;armar(d);cambios=d.cambios||c;todo();}else if(rev===antes){rev=d.rev;ajenos=d.tablas.Renglones.filter(r=>['gasto','fijo','venta','inv'].includes(r[1]));}}
 const porCompra=i=>uni(i)!==i.u?i.costo:unit(i);
 return{entrar,servidor,alDia,abrir,nuevo,directo,datos:()=>C,uni,ref,uber:()=>C?C.cfg.uber:0,
-  insumos:()=>C?[...C.insumos].sort((a,b)=>a.n.localeCompare(b.n)).map(i=>({id:i.id,n:i.n,u:i.u,por:i.u,porCompra:porCompra(i)})):[],
+  insumos:()=>C?[...C.insumos].sort((a,b)=>a.n.localeCompare(b.n)).map(i=>({id:i.id,n:i.n,u:i.u,por:i.u,pza:uni(i)!==i.u?i.cant:1,porCompra:porCompra(i)})):[],
   lista:()=>C?C.platos.map(p=>{const c=costeo(p);return{n:p.n,local:p.local,uber:p.uber,costo:c.ing+c.emp+c.merma};}):[],
   ponPrecio(id,p){const i=C&&C.insumos.find(x=>x.id===id);if(!i)return false;i.costo=RM.r2(uni(i)!==i.u?p:p*i.cant);insumos();sucio();document.querySelector('[data-ct="insumos"]').click();return true;},
   sucio:()=>!!C&&JSON.stringify(C)!==base};
