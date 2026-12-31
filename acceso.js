@@ -3,6 +3,8 @@
 // LLAVE es la clave web pública de Firebase: solo identifica el proyecto, no da acceso.
 (()=>{
 const LLAVE='',CUENTA='caja@birriarolys.com',G='rolys_acceso',real=window.fetch.bind(window);
+// La base cambió de proyecto. Los equipos que guardaron la dirección anterior pasan solos a la nueva.
+const VIEJA='https://birriarolys-default-rtdb.firebaseio.com',NUEVA='';
 const esBase=u=>{try{return/\.(firebaseio\.com|firebasedatabase\.app)$/i.test(new URL(u).hostname);}catch(e){return false;}};
 const lee=()=>{try{return localStorage.getItem(G)||'';}catch(e){return'';}},pon=v=>{try{v?localStorage.setItem(G,v):localStorage.removeItem(G);}catch(e){}mem=v;};
 let mem=lee(),pase='',vence=0,renovando=null,pidiendo=null;
@@ -34,6 +36,7 @@ function pedir(){return pidiendo=pidiendo||new Promise(ok=>{
 const con=(u,p)=>{const x=new URL(u);x.searchParams.set('auth',p);return x.href;};
 window.fetch=async(u,o)=>{
   if(!LLAVE||typeof u!=='string'||!esBase(u))return real(u,o);
+  if(NUEVA&&u.startsWith(VIEJA))u=NUEVA+u.slice(VIEJA.length);
   if(mem&&Date.now()>vence)await renovar();
   let r=await real(pase?con(u,pase):u,o);
   if(r.status!==401)return r;
