@@ -1,0 +1,11 @@
+{
+  "rules": {
+    ".read": "auth != null && auth.token.email === 'caja@birriarolys.com'",
+    ".write": "auth != null && auth.token.email === 'caja@birriarolys.com'",
+    "prueba": {
+      "puntosPublico": { ".read": true },
+      "menu": { "local": { ".read": true } },
+      "saldos": { "$codigo": { ".read": true } }
+    }
+  }
+}
