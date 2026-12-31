@@ -58,7 +58,7 @@ const App={
       try{const r=await fetch(u+'/menu.json');if(!r.ok)throw 0;}catch(x){toast('No se pudo conectar con esa dirección',true);return;}S.set('fb',u);await this.conectar(u).catch(()=>{});this.ir();};
     $('fIn').onsubmit=async e=>{e.preventDefault();this.quien=limpio($('quien').value);this.clave=$('clave').value.trim();if(!this.quien||!this.clave)return;const b=$('bIn');b.disabled=true;b.textContent='Entrando';
       try{await this.entrar();$('clave').value='';this.ir();}catch(x){toast(x.message,true);}finally{b.disabled=false;b.textContent='Entrar';}};
-    addEventListener('hashchange',()=>this.ir());
+    addEventListener('hashchange',()=>{const f=()=>this.ir();if(document.startViewTransition&&!document.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.startViewTransition(f);else f();});
     addEventListener('beforeunload',e=>{if(Gastos.pendientes()||Costos.sucio()||Object.keys(Admin.cambios()).length)e.preventDefault();});
     let u=S.get('fb');if(!u)try{u=(localStorage.getItem('rolys_caja_fb')||localStorage.getItem('rolys_fb')||'').replace(/\/+$/,'');}catch(e){}
     try{this.clave=sessionStorage.getItem(PX+'rolys_clave')||'';}catch(e){}

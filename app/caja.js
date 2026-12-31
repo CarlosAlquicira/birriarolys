@@ -32,15 +32,14 @@ function pintar(){
 }
 function detalle(k){
   const c=comandas[k],ed=editar===k&&!c.cobro;
-  return`<section class="det" aria-label="Detalle"><div class="cab"><h2>${esc(nombre(c))}</h2><span>${esc(quien(c))}</span></div><div class="cue">
+  return`<section class="det" aria-label="Detalle"><div class="cab"><a class="volver" href="#caja" aria-label="Ver todas las comandas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2>${esc(nombre(c))}</h2><span>${esc(quien(c))}</span></div><div class="cue">
   ${personas(c).map((p,pi,A)=>`${A.length>1&&p.nombre?`<p class="per">${esc(p.nombre)}</p>`:''}${(p.items||[]).map((i,ii)=>`<div class="it">${ed?`<span class="mm"><button data-q="-1" data-pi="${pi}" data-ii="${ii}" aria-label="Quitar uno de ${esc(i.nombre)}">−</button><b>${esc(i.qty)}</b><button data-q="1" data-pi="${pi}" data-ii="${ii}" aria-label="Agregar uno de ${esc(i.nombre)}">+</button></span>`:`<b>${esc(i.qty)}</b>`}<span class="n">${esc(i.nombre)}${i.comentario?`<small>${esc(i.comentario)}</small>`:''}</span><b>${pesos(i.subtotal)}</b></div>`).join('')}`).join('')}
   ${c.nota?`<p class="nota">${esc(c.nota)}</p>`:''}
   ${c.revisar?`<p class="nota">Revisa este pedido: ${esc(c.revisar)}.</p><button class="btn" style="width:100%;margin-top:8px" data-a="revisado">Ya lo revisé</button>`:''}
   <div class="tot"><span>${c.ticketUber?'Lo que deposita Uber':'Total'}</span><span class="anton">${pesos(c.total)}</span></div>${c.ticketUber?`<p class="gris">El cliente pagó ${pesos(c.ticketUber)} en Uber.</p>`:''}
   ${c.cobro?`<p class="nota" style="background:#DDF0E3;margin:0 0 4px">Cobrada con ${esc(c.cobro.metodo)} a las ${esc(c.cobro.hora)}: ${pesos(c.cobro.totalCobrado)}${c.cobro.propina?', con '+pesos(c.cobro.propina)+' de propina':''}</p><button class="btn" style="width:100%" data-a="cobrar">Corregir cobro</button>`:esUE(c)?'':`<button class="btn rojo grande" data-a="cobrar">Cobrar ${pesos(c.total)}</button>`}
   ${esUE(c)?'':`<div class="seg" role="group" aria-label="Estado">${[['pendiente','Pendiente'],['lista','Lista'],['entregado','Entregada']].map(([e,t])=>`<button data-e="${e}" aria-pressed="${c.estado===e}">${t}</button>`).join('')}</div>`}
-  <div class="acc">${c.cobro?'':`<button class="btn" data-a="agregar">Agregar</button><button class="btn ${ed?'negro':''}" data-a="editar">${ed?'Listo':'Editar'}</button>`}${App.esCaja?'<button class="btn" data-a="imprimir">Imprimir</button>':''}<button class="btn liso" data-a="cancelar">Cancelar</button></div>
-  <a class="btn volver" href="#caja" style="width:100%;margin-top:12px">Ver todas las comandas</a></div></section>`;
+  <div class="acc">${c.cobro?'':`<button class="btn" data-a="agregar">Agregar</button><button class="btn ${ed?'negro':''}" data-a="editar">${ed?'Listo':'Editar'}</button>`}${App.esCaja?'<button class="btn" data-a="imprimir">Imprimir</button>':''}<button class="btn liso" data-a="cancelar">Cancelar</button></div></div></section>`;
 }
 // Trae la comanda como está ahora, por si otro equipo la movió
 async function fresca(k){const c=await App.json('/comandas/'+k);if(!c){delete comandas[k];pintar();throw new Error('Esa comanda ya no está en caja');}c.personas=personas(c).map(p=>({...p,items:Object.values(p.items||[]).filter(Boolean)}));comandas[k]=c;return c;}

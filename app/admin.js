@@ -7,33 +7,53 @@ const neto=p=>RM.r2(p*(1-RM.config.comision/100));
 const mov=(cn,producto,o)=>({canal:NC[cn],producto,...o});
 // ── Menú ──
 const vm=$('v-menu');
-function campo(k,x,uber){return`<span class="pre">$<input class="campo ${k in cambios?'cambio':''}" inputmode="decimal" data-k="${esc(k)}" value="${esc(cambios[k]??(uber?x.pub??'':x.p))}" placeholder="${uber?'Falta':''}" aria-label="Precio de ${esc(x.n||x.l)}"></span>`;}
-const disp=(id,vi,off,n)=>`<button class="disp" role="switch" aria-checked="${!off}" data-sw="${esc(id)}" data-vi="${vi}" aria-label="${esc(n)} disponible">${off?'Agotado':'Disponible'}</button>`;
-function menu(){
-  const u=canal==='uber',M=RM.menu[canal];if(!M[cat])cat=0;const L=M[cat]?M[cat].items:[];
-  vm.innerHTML=`<header class="tit"><h1>Menú</h1><p>${u?`Pon el precio que ve el cliente. Se registra lo que Uber deposita, ya sin el ${esc(RM.config.comision)}% de descuentos. Tu tienda en Uber se cambia aparte.`:'Toca Disponible para marcar un platillo como agotado. Los meseros lo ven en segundos.'}</p><button class="btn" id="mN">Agregar platillo</button></header>
-  <div class="fila" style="flex-wrap:wrap"><div class="chips">${Object.entries(NC).map(([k,t])=>`<button class="chip" data-cn="${k}" aria-pressed="${k===canal}">${t}</button>`).join('')}</div><span class="nocel" style="width:12px"></span><div class="chips">${M.map((c,i)=>`<button class="chip" data-cat="${i}" aria-pressed="${i===cat}">${esc(c.cat)}</button>`).join('')}</div></div>
-  <div class="tarj" style="padding:4px 20px">${L.map(i=>{const q=`<button class="lnk" data-del="${esc(i.id)}">Quitar</button>`,k=canal+'|'+i.id+'|';
-    return i.v?`<div class="pl2 ${i.off?'off':''}"><span class="n">${esc(i.n)}</span>${disp(i.id,'',i.off,i.n)}${q}</div>${i.v.map((x,n)=>`<div class="pl2 sub ${i.off||x.off?'off':''}"><span class="n">${esc(x.l)}</span>${campo(k+n,x,u)}${disp(i.id,n,x.off,i.n+' '+x.l)}</div>`).join('')}`
-    :`<div class="pl2 ${i.off?'off':''}"><span class="n">${esc(i.n)}${u?`<small data-neto="${esc(k)}">Se registra ${pesos(i.p)}</small>`:''}</span>${campo(k,i,u)}${disp(i.id,'',i.off,i.n)}${q}</div>`;}).join('')||'<p class="vacio">Sin platillos.</p>'}</div>
-  <div class="guardar" id="mB" hidden><button class="btn" id="mD">Descartar</button><button class="btn rojo" id="mG"></button></div>`;barra();
+// La lista solo enseña nombre y precio. Al tocar un platillo se abre su hoja, y ahí se cambia todo.
+const GRU=[['Combos',/^combo/i],['Tacos y quesabirrias',/taco|quesabirria|gringa|mollete/i],['Postres',/gallet|pastel|flan|postre|helado|brownie/i],['Extras',/^extra/i],['Birria y ramen',/birria|consom|ramen/i]],ORD=['Tacos y quesabirrias','Birria y ramen','Combos','Bebidas','Postres','Extras'];
+let busca='',abierto='';
+const opc=i=>i.v?i.v.map((x,n)=>({x,n,l:x.l})):[{x:i,n:'',l:''}],cara=x=>canal==='uber'?x.pub:x.p;
+const disp=(id,vi,off,n)=>`<button type="button" class="disp" role="switch" aria-checked="${!off}" data-sw="${esc(id)}" data-vi="${vi}" aria-label="${esc(n)} disponible">${off?'Agotado':'Disponible'}</button>`;
+function lista(){
+  const G={},q=busca.trim().toLowerCase();
+  for(const c of RM.menu[canal])for(const i of c.items){if(q&&!i.n.toLowerCase().includes(q))continue;const g=/bebida/i.test(c.cat)?'Bebidas':(GRU.find(([,r])=>r.test(i.n))||[c.cat])[0];(G[g]=G[g]||[]).push(i);}
+  const pos=g=>ORD.indexOf(g)<0?99:ORD.indexOf(g);
+  $('mL').innerHTML=Object.keys(G).sort((a,b)=>pos(a)-pos(b)).map(g=>`<h2 class="gru">${esc(g)}</h2><div class="tarj">${G[g].map(i=>{
+    const P=opc(i).map(o=>cara(o.x)).filter(p=>p>0),a=Math.min(...P),b=Math.max(...P),off=i.off||(i.v&&i.v.every(x=>x.off)),algo=!off&&i.v&&i.v.filter(x=>x.off).map(x=>x.l).join(', ');
+    return`<button class="pla ${off?'off':''}" data-ed="${esc(i.id)}"><span>${esc(i.n)}${off?'<span class="eti off">Agotado</span>':''}${algo?`<small>Agotado: ${esc(algo)}</small>`:''}</span><b>${!P.length?'Sin precio':a===b?pesos(a):pesos(a)+' a '+pesos(b)}</b></button>`;}).join('')}</div>`).join('')||'<p class="tarj vacio">Ningún platillo se llama así.</p>';
 }
-function barra(){const n=Object.keys(cambios).length;$('mB').hidden=!n;$('mG').textContent='Guardar '+n+' precio'+(n>1?'s':'');}
-vm.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const[cn,id,vi]=k.split('|'),i=buscar(cn,id),x=vi===''?i:i.v[vi],n=num(e.target.value);
-  if(n===(cn==='uber'?x.pub:x.p))delete cambios[k];else cambios[k]=e.target.value;e.target.classList.toggle('cambio',k in cambios);
-  const t=vm.querySelector(`[data-neto="${CSS.escape(k)}"]`);if(t)t.textContent=n>0?'Se registra '+pesos(n===x.pub?x.p:neto(n)):'Escribe un precio';barra();});
+function menu(){
+  const u=canal==='uber';
+  vm.innerHTML=`<header class="tit"><h1>Menú</h1><p>${u?`Precios que ve el cliente. Tu tienda en Uber se cambia aparte.`:'Toca un platillo para cambiar su precio o marcarlo agotado.'}</p><button class="btn" id="mN">Agregar platillo</button></header>
+  <div class="seg" role="group" aria-label="Canal">${Object.entries(NC).map(([k,t])=>`<button data-cn="${k}" aria-pressed="${k===canal}">${t}</button>`).join('')}</div>
+  <input class="campo busca" id="mQ" type="search" placeholder="Buscar platillo" aria-label="Buscar platillo" value="${esc(busca)}"><div id="mL"></div>`;lista();
+}
+vm.addEventListener('input',e=>{if(e.target.id==='mQ'){busca=e.target.value;lista();}});
+function editar(id,sigue){
+  const i=buscar(canal,id),u=canal==='uber';if(!i)return cerrarDlg();if(!sigue)cambios={};abierto=id;
+  abrirDlg(i.n,`<form id="fE">${i.v?`<div class="opc"><span>Todo el platillo</span>${disp(id,'',i.off,i.n)}</div>`:''}${opc(i).map(({x,n,l})=>`<div class="opc"><label><span>${esc(l||(u?'Precio al cliente':'Precio'))}</span><span class="pre">$<input class="campo" inputmode="decimal" data-k="${n}" value="${esc(cambios[n]??cara(x)??'')}" aria-label="Precio de ${esc((i.n+' '+l).trim())}"></span></label>${i.v&&i.off?'':disp(id,n,x.off,(i.n+' '+l).trim())}</div>${u?`<p class="gris neto" data-neto="${n}"></p>`:''}`).join('')}
+  <button class="btn rojo grande" id="eG">Guardar</button><button type="button" class="btn liso" data-del="${esc(id)}" style="width:100%">Quitar del menú</button></form>`);
+  $('fE').oninput=e=>{const k=e.target.dataset.k;if(k===undefined)return;cambios[k]=e.target.value;netos();};
+  $('fE').onsubmit=guardar;$('fE').onclick=tocar;netos();
+}
+function netos(){const i=buscar(canal,abierto);for(const{x,n}of opc(i)){const e=document.querySelector(`#fE [data-neto="${n}"]`);if(e){const v=num(cambios[n]??x.pub);e.textContent=v>0?'Uber deposita '+pesos(v===x.pub?x.p:neto(v)):'Escribe un precio';}}}
+async function guardar(e){
+  e.preventDefault();const cn=canal,id=abierto,L=opc(buscar(cn,id)).filter(({x,n})=>n in cambios&&num(cambios[n])!==cara(x)).map(({n})=>[n,num(cambios[n])]);
+  if(L.some(([,n])=>!(n>0)))return toast('Hay un precio vacío o mal escrito',true);if(!L.length)return cerrarDlg();
+  const m=[];$('eG').disabled=true;
+  const ok=await App.cambiar('menu',()=>{const i=buscar(cn,id);if(!i)throw new Error('ya no está en el menú');for(const[vi,n]of L){const x=vi===''?i:i.v&&i.v[vi];if(!x)continue;const a=x.p;if(cn==='uber'){x.pub=RM.r2(n);x.p=neto(n);}else x.p=RM.r2(n);m.push(mov(cn,(i.n+' '+(vi===''?'':x.l)).trim(),{accion:'Cambio de precio',antes:'$'+a,ahora:'$'+x.p+(cn==='uber'?' (cliente $'+n+')':'')}));}},()=>m,'Precio guardado');
+  if(ok){cambios={};cerrarDlg();lista();}else if($('eG'))$('eG').disabled=false;
+}
+async function tocar(e){
+  const b=e.target.closest('button'),cn=canal;if(!b)return;const d=b.dataset;
+  if('sw'in d){const on=b.getAttribute('aria-checked')!=='true',m=[];b.disabled=true;await App.cambiar('menu',()=>{const i=buscar(cn,d.sw);if(!i)throw new Error('ya no está en el menú');const x=d.vi===''?i:i.v[d.vi];if(on)delete x.off;else x.off=true;m.push(mov(cn,(i.n+' '+(d.vi===''?'':x.l)).trim(),{accion:on?'Disponible':'Agotado'}));},()=>m,on?'Disponible otra vez':'Marcado como agotado');lista();if($('dlg').open&&abierto===d.sw)editar(d.sw,true);}
+  else if(d.del){const i=buscar(cn,d.del);if(!confirm('Quitar "'+i.n+'" del menú de '+NC[cn]+'? Las ventas pasadas no cambian.'))return;if(await App.cambiar('menu',()=>{for(const c of RM.menu[cn])c.items=c.items.filter(x=>x.id!==d.del);},()=>[mov(cn,i.n,{accion:'Quitó platillo'})],'Platillo quitado')){cerrarDlg();lista();}}
+}
 vm.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,cn=canal;
-  if(d.cn){canal=d.cn;cat=0;menu();}else if(d.cat){cat=+d.cat;menu();}else if(b.id==='mD'){cambios={};menu();}
-  else if(b.id==='mG'){
-    const L=Object.entries(cambios).map(([k,v])=>({k:k.split('|'),n:num(v)}));if(L.some(x=>!(x.n>0)))return toast('Hay un precio vacío o mal escrito',true);
-    const m=[];b.disabled=true;if(await App.cambiar('menu',()=>{for(const{k:[c,id,vi],n}of L){const i=buscar(c,id),x=i&&(vi===''?i:i.v&&i.v[vi]);if(!x)continue;const a=x.p;if(c==='uber'){x.pub=RM.r2(n);x.p=neto(n);}else x.p=RM.r2(n);m.push(mov(c,(i.n+' '+(vi===''?'':x.l)).trim(),{accion:'Cambio de precio',antes:'$'+a,ahora:'$'+x.p+(c==='uber'?' (cliente $'+n+')':'')}));}},()=>m,'Precios guardados'))cambios={};menu();}
-  else if('sw'in d){const on=b.getAttribute('aria-checked')!=='true',m=[];b.disabled=true;await App.cambiar('menu',()=>{const i=buscar(cn,d.sw);if(!i)throw new Error('ya no está en el menú');const x=d.vi===''?i:i.v[d.vi];if(on)delete x.off;else x.off=true;m.push(mov(cn,(i.n+' '+(d.vi===''?'':x.l)).trim(),{accion:on?'Disponible':'Agotado'}));},()=>m,on?'Disponible otra vez':'Marcado como agotado');menu();}
-  else if(d.del){const i=buscar(cn,d.del);if(!confirm('Quitar "'+i.n+'" del menú de '+NC[cn]+'? Las ventas pasadas no cambian.'))return;Object.keys(cambios).forEach(k=>{if(k.startsWith(cn+'|'+d.del+'|'))delete cambios[k];});await App.cambiar('menu',()=>{for(const c of RM.menu[cn])c.items=c.items.filter(x=>x.id!==d.del);},()=>[mov(cn,i.n,{accion:'Quitó platillo'})],'Platillo quitado');menu();}
+  if(d.cn){canal=d.cn;menu();}else if(d.ed)editar(d.ed);
   else if(b.id==='mN'){
-    abrirDlg('Agregar platillo',`<form class="form" id="fN"><p class="gris">Va al menú de ${NC[cn]}.</p><label>Nombre<input class="campo" id="nN" required maxlength="60"></label><div class="par"><label>Sección<select class="campo" id="nC">${RM.menu[cn].map((c,i)=>`<option value="${i}" ${i===cat?'selected':''}>${esc(c.cat)}</option>`).join('')}</select></label><label>${cn==='uber'?'Precio al cliente':'Precio'} ($)<input class="campo" id="nP" inputmode="decimal" required></label></div><button class="btn rojo grande">Agregar</button></form>`);
+    abrirDlg('Agregar platillo',`<form class="form" id="fN"><p class="gris">Va al menú de ${NC[cn]}.</p><label>Nombre<input class="campo" id="nN" required maxlength="60"></label><div class="par"><label>Sección<select class="campo" id="nC">${RM.menu[cn].map((c,i)=>`<option value="${i}">${esc(c.cat)}</option>`).join('')}</select></label><label>${cn==='uber'?'Precio al cliente':'Precio'} ($)<input class="campo" id="nP" inputmode="decimal" required></label></div><button class="btn rojo grande">Agregar</button></form>`);
     $('fN').onsubmit=async e=>{e.preventDefault();const n=limpio($('nN').value),p=num($('nP').value),c=+$('nC').value;if(!n||!(p>0))return toast('Revisa el nombre y el precio',true);const it={id:'n'+Date.now().toString(36),n,p:cn==='uber'?neto(p):RM.r2(p)};if(cn==='uber')it.pub=RM.r2(p);
-      if(await App.cambiar('menu',()=>RM.menu[cn][c].items.push(it),()=>[mov(cn,n,{accion:'Agregó platillo',ahora:'$'+it.p})],'Platillo agregado')){cerrarDlg();cat=c;menu();}};}
+      if(await App.cambiar('menu',()=>RM.menu[cn][c].items.push(it),()=>[mov(cn,n,{accion:'Agregó platillo',ahora:'$'+it.p})],'Platillo agregado')){cerrarDlg();lista();}};}
 });
 // ── Promociones ──
 const vp=$('v-promos'),TIPOS=[['2x1','2x1'],['3x2','3x2'],['pct','% menos'],['monto','$ menos'],['precio','Precio especial']];

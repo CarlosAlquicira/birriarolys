@@ -113,3 +113,9 @@ a.rk:hover{border-color:var(--negro)}
 @media(max-width:1080px){.ppr{grid-template-columns:minmax(0,1fr)}.ppq{justify-content:space-between}}
 @media(max-width:560px){.ppr{padding:14px 16px}.ppd{grid-template-columns:repeat(3,minmax(0,1fr))}.ppr summary{min-height:44px}}
 @media(min-width:1081px){.ppr{grid-template-columns:180px minmax(0,1fr) 300px}.ppd{grid-template-columns:repeat(3,minmax(0,1fr)) 1.4fr 1.4fr}.ppd span{white-space:nowrap}#precios-vivo .rl-rec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Misma piel que la plataforma */
+:root{--color-fg:#111;--color-bg:#F6F6F5;--color-border-line:transparent;--cds-radius:18px}
+.rl-c{box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.rl h1,.rl h2{font-family:Barlow,system-ui,sans-serif;font-weight:700;text-transform:none;letter-spacing:-.01em}.rl h2{font-size:22px}
+.rl-t,.rl-pr{border-radius:6px;overflow:hidden}
