@@ -276,7 +276,7 @@ async function cerrarDia(dia,ya){
     // Aparta las comandas para que nadie las cobre ni les agregue mientras se guardan, y confirma que nada cambió
     let eq=S.get('equipo');if(!eq){eq=Math.random().toString(36).slice(2,8);S.set('equipo',eq);}
     let E=await lee();if(Object.values(E).some(c=>c.cierre&&c.cierre.eq!==eq&&Date.now()-c.cierre.ts<6e5))throw new Error('Otra compu está cerrando este día');
-    mio=true;await App.json('/comandas',{m:'PATCH',v:Object.fromEntries(K.map(k=>[k+'/cierre',{eq,ts:Date.now()}]))});E=await lee();
+    mio=true;await App.json('/comandas',{m:'PATCH',v:Object.fromEntries(K.map(k=>[k+'/cierre',{eq,ts:Date.now()}]))});await new Promise(r=>setTimeout(r,1500));E=await lee(); // da tiempo a ver si otra compu también lo está cerrando
     if(Object.values(E).some(c=>c.cierre&&c.cierre.eq!==eq)){mio=false;throw new Error('Otra compu está cerrando este día');}
     if(sin(E)!==sin(D)){await suelta();mio=false;Object.assign(comandas,E);corte(dia);throw new Error('Algo cambió mientras confirmabas. Revisa el corte y ciérralo otra vez');}
     if(!PRUEBA){

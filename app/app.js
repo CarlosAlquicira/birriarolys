@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const limpio=s=>String(s).replace(/[<>"`\\]/g,'').replace(/\s+/g,' ').trim();
-const num=s=>{const t=String(s??'').replace(/[$\s%]/g,'').replace(',','.');if(t==='')return null;const n=Number(t);return isFinite(n)&&n>=0?n:NaN;};
+const num=s=>{let t=String(s??'').replace(/[$\s%]/g,'');t=/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)?t.replace(/,/g,''):t.replace(',','.');if(t==='')return null;const n=Number(t);return isFinite(n)&&n>=0?n:NaN;};
 const pesos=n=>{n=RM.r2(n||0);return '$'+n.toLocaleString('es-MX',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});};
 const redondo=n=>'$'+Math.round(n||0).toLocaleString('es-MX');
 const S={get:k=>{try{return localStorage.getItem(PX+'rolys_'+k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(PX+'rolys_'+k,v);}catch(e){}},del:k=>{try{localStorage.removeItem(PX+'rolys_'+k);}catch(e){}}};
