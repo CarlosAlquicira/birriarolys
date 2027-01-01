@@ -60,7 +60,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke
 .ren{display:flex;align-items:center;gap:10px;min-height:76px;padding:10px 0;border-top:1px solid var(--linea)}.ren:first-child{border:0}
 .ren>div:first-child{flex:1;min-width:0;font-weight:600;line-height:1.2}
 .ren small{display:block;color:var(--gris);font-size:16px;font-weight:500;margin-top:3px}
-.ops{display:flex;gap:6px;flex:none}
+.ops{display:flex;gap:6px;flex:none}.ren.muchas{flex-wrap:wrap}.ren.muchas .ops{flex:1 0 100%;flex-wrap:wrap}
 .pro{position:relative;min-width:50px;height:50px;padding:0 6px;border-radius:25px;background:var(--suave);font-weight:700;font-size:17px;display:grid;place-items:center}
 .pro.larga{padding:0 14px;font-size:16px}.pro svg{width:20px;height:20px}
 .pro i{position:absolute;right:-4px;top:-6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--rojo);color:#fff;font:700 15px/24px Barlow,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;opacity:0;transform:scale(.9);transition:opacity 140ms var(--sale),transform 140ms var(--sale)}
@@ -283,7 +283,7 @@ function pMenu(){
     const si=I.filter(i=>!agotado(i)),no=I.filter(agotado);
     return`<section data-n="${n}"><h2>${esc(s)}</h2>${si.length?`<div class="lis">${si.map(i=>{
       const O=opciones(i),pr=V.find(p=>RM.incluye(p,i.id)),P$=[...new Set(O.filter(o=>!o.off).map(o=>'$'+o.p))];
-      return`<div class="ren"><div>${bonito(i.n)}${pr?` <span class="promo">${esc(RM.textoPromo(pr))}</span>`:''}<small>${P$.join(', ')}</small></div><div class="ops">${O.map((o,k)=>{const t=corto(o.l);return`<button class="pro${t!==mas&&t.length>3?' larga':''}" data-i="${esc(i.id)}" data-o="${k}" ${o.off?'disabled':''}>${t}<i></i></button>`;}).join('')}</div></div>`;
+      return`<div class="ren${O.length>3?' muchas':''}"><div>${bonito(i.n)}${pr?` <span class="promo">${esc(RM.textoPromo(pr))}</span>`:''}<small>${P$.join(', ')}</small></div><div class="ops">${O.map((o,k)=>{const t=corto(o.l);return`<button class="pro${t!==mas&&t.length>3?' larga':''}" data-i="${esc(i.id)}" data-o="${k}" ${o.off?'disabled':''}>${t}<i></i></button>`;}).join('')}</div></div>`;
     }).join('')}</div>`:''}${no.length?`<p class="no">Agotado: ${no.map(i=>bonito(i.n)).join(', ')}</p>`:''}</section>`;
   }).join('');
   const c=$('lista');
@@ -369,7 +369,10 @@ $('enviar').onclick=async()=>{
     let quitar=false,ya=false;
     if(p.id&&p.env){
       const y=await fetch(`${fb}/comandas/${p.id}.json`,{signal:AbortSignal.timeout(12000)});if(!y.ok)throw new Error('HTTP '+y.status);
-      if(await y.json()){
+      const esta=await y.json();
+      // Ya no está en caja y pasó un rato: pudo llegar, cobrarse y cerrarse. No se manda otra vez sin preguntar
+      if(!esta&&Date.now()-(p.envT||0)>12e5&&!p.sabe){p.sabe=1;guardar();throw new Error('Pregunta en caja si este pedido ya llegó. Si no llegó, toca Enviar otra vez');}
+      if(esta){
         quitar=Object.entries(p.env).some(([k,q])=>!p.L[k]||p.L[k].qty<q);
         for(const k in p.L){p.L[k].qty-=p.env[k]||0;if(p.L[k].qty<=0)delete p.L[k];}
         ya=!Object.keys(p.L).length;p.id=null;p.env=null;p.H=[];guardar();
@@ -381,13 +384,13 @@ $('enviar').onclick=async()=>{
       timestamp:Date.now(),total:t,nota:p.nota.trim(),personas,estado:ue?'entregado':'pendiente',canal:p.canal};
     if(ue)c.codigoUE=p.codigo;const V=promos();if(V.length)c.promos=V;
     if(!ya){
-      p.id=p.id||'c'+Date.now()+Math.random().toString(36).slice(2,7);p.env=Object.fromEntries(Object.entries(p.L).map(([k,l])=>[k,l.qty]));guardar();
+      p.id=p.id||'c'+Date.now()+Math.random().toString(36).slice(2,7);p.envT=p.env?p.envT:Date.now();p.env=Object.fromEntries(Object.entries(p.L).map(([k,l])=>[k,l.qty]));guardar();
       const r=await fetch(`${fb}/comandas/${p.id}.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(c),signal:AbortSignal.timeout(15000)});
       if(!r.ok)throw new Error('HTTP '+r.status);
     }
     $('okTxt').textContent=titulo(p)+(ya?', ya estaba en caja':', $'+t);$('toast').hidden=true;$('ok').classList.add('ver');soltar();
     setTimeout(()=>{fin();volver(2);setTimeout(()=>{$('ok').classList.remove('ver');if(quitar)toast('El pedido ya había llegado. Pide en caja que quiten lo que borraste',true);},60);},1100);
-  }catch(e){fin();toast('No se envió. Revisa internet y vuelve a tocar Enviar',true);}
+  }catch(e){fin();toast(/^Pregunta/.test(e.message)?e.message:'No se envió. Revisa internet y vuelve a tocar Enviar',true);}
 };
 
 // Las hojas se bajan jalándolas del encabezado, con un tirón corto basta

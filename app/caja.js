@@ -29,7 +29,7 @@ function pintar(){
   v.className=App.arg&&k?'con-detalle':'';
   v.innerHTML=`<header class="tit"><h1>Caja</h1><p>${hoy.length?`Hoy van <b>${pesos(suma(hoy,c=>c.total))}</b> en <b>${hoy.length} comanda${hoy.length>1?'s':''}</b>. Local ${pesos(suma(lo,c=>c.total))}, Uber ${pesos(suma(ue,c=>c.total))}.`:'Las comandas de mesero llegan solas.'}</p>
   <button class="btn" data-a="uber">Registrar Uber</button><button class="btn negro" data-a="corte">${App.esCaja?'Hacer corte':'Ver corte'}</button></header>
-  ${viejos().map(f=>{const L=todas.filter(c=>c.fecha===f);return`<div class="aviso" role="alert"><span>Falta cerrar el ${esc(diaDe(f))}: ${L.length} comanda${L.length>1?'s':''}, ${pesos(suma(L,c=>c.total))}</span><button class="btn" data-a="corte" data-dia="${esc(f)}">${App.esCaja?'Cerrar ese día':'Ver corte'}</button></div>`;}).join('')}${TicketUber.banner()}${faltaPapel().length?`<div class="aviso" role="alert"><span>No salió en papel: ${faltaPapel().map(t=>esc(nombre(cdaDe(t)))+(t.includes('|')?' (lo agregado)':'')).join(', ')}</span><button class="btn" data-a="papel">Imprimir</button><button class="btn liso" data-a="papelNo">Ya no hace falta</button></div>`:''}${aviso&&comandas[aviso]?`<div class="aviso" role="status"><span>Nueva: ${esc(nombre(comandas[aviso]))}, ${pesos(comandas[aviso].total)}</span><button class="btn" data-a="ver">Ver</button></div>`:''}
+  ${[...new Set(todas.filter(c=>duda(c)&&esHoy(c)).map(c=>c.fecha))].map(f=>`<div class="aviso" role="alert"><span>Falta confirmar el cierre de hoy. Mientras, no cobren ni cambien esas comandas</span>${App.esCaja?`<button class="btn" data-a="corte" data-dia="${esc(f)}">Revisar</button>`:''}</div>`).join('')}${viejos().map(f=>{const L=todas.filter(c=>c.fecha===f);return`<div class="aviso" role="alert"><span>Falta cerrar el ${esc(diaDe(f))}: ${L.length} comanda${L.length>1?'s':''}, ${pesos(suma(L,c=>c.total))}</span><button class="btn" data-a="corte" data-dia="${esc(f)}">${App.esCaja?'Cerrar ese día':'Ver corte'}</button></div>`;}).join('')}${TicketUber.banner()}${faltaPapel().length?`<div class="aviso" role="alert"><span>No salió en papel: ${faltaPapel().map(t=>esc(nombre(cdaDe(t)))+(t.includes('|')?' (lo agregado)':'')).join(', ')}</span><button class="btn" data-a="papel">Imprimir</button><button class="btn liso" data-a="papelNo">Ya no hace falta</button></div>`:''}${aviso&&comandas[aviso]?`<div class="aviso" role="status"><span>Nueva: ${esc(nombre(comandas[aviso]))}, ${pesos(comandas[aviso].total)}</span><button class="btn" data-a="ver">Ver</button></div>`:''}
   ${todas.length?`<div class="chips filtros">${[['todas','Todas'],['abiertas','Pendientes ('+n+')'],['cerradas','Cerradas']].map(([f,t])=>`<button class="chip" data-f="${f}" aria-pressed="${f===filtro}">${t}</button>`).join('')}</div>`:''}
   <div class="${todas.length?'dos':''} ${App.arg&&k?'abre':''}"><div class="lista">${L.map(([id,c])=>{const[t,cl]=estado(c);return`<a class="cmd ${cl==='nueva'?'nueva':''}" href="#caja/${esc(encodeURIComponent(id))}" ${id===k?'aria-current="true"':''}><span class="m"><b>${esc(nombre(c))}</b><span>${esc(quien(c))}</span></span><span class="d"><b>${pesos(c.total)}</b><span class="eti ${cl}">${t}</span></span></a>`;}).join('')||`<div class="tarj vacio">${todas.length?'No hay comandas aquí.':'Todavía no hay comandas.'+(PRUEBA?'<br>Para probar, carga unas de ejemplo.<br><br><button class="btn" data-a="ejemplo">Cargar comandas de ejemplo</button>':'')}</div>`}</div>${k?detalle(k):''}</div>`;
 }
@@ -46,7 +46,9 @@ function detalle(k){
   <div class="acc">${c.cobro||esUE(c)?'':'<button class="btn" data-a="dividir">Dividir cuenta</button>'}${c.cobro?'':`<button class="btn" data-a="agregar">Agregar</button><button class="btn ${ed?'negro':''}" data-a="editar">${ed?'Listo':'Editar'}</button>`}${App.esCaja?esUE(c)?'<button class="btn" data-a="imprimir">Imprimir</button>':'<button class="btn" data-a="imprimir">Imprimir cuenta</button><button class="btn" data-a="comanda">Imprimir comanda</button>':''}<button class="btn liso" data-a="cancelar">Cancelar</button></div></div></section>`;
 }
 // Trae la comanda como está ahora, por si otro equipo la movió
-const libre=c=>{if(c.cierre&&Date.now()-c.cierre.ts<6e5)throw new Error('La caja está cerrando ese día. Intenta en unos minutos');};
+// Mientras no se sepa si el Sheet guardó ese cierre, sus comandas no se cobran ni se cambian: lo que se mandó tiene que seguir igual
+const duda=c=>!!(c.cierre&&c.cierre.duda),reciente=c=>!!c.cierre&&Math.abs(Date.now()-c.cierre.ts)<6e5;
+const libre=c=>{if(duda(c))throw new Error('Falta confirmar el cierre de ese día. Háganlo en la compu de la caja antes de cobrar o cambiar algo');if(reciente(c))throw new Error('La caja está cerrando ese día. Intenta en unos minutos');};
 async function fresca(k){const c=await App.json('/comandas/'+k);if(!c){delete comandas[k];pintar();throw new Error('Esa comanda ya no está en caja');}libre(c);c.personas=personas(c).map(p=>({...p,items:Object.values(p.items||[]).filter(Boolean)}));comandas[k]=c;return c;}
 const items=c=>c.personas.flatMap(p=>p.items);
 async function guardarItems(k,c){c.personas=c.personas.filter(p=>p.items.length);c.total=RM.aplicar(items(c),c.promos||[]);await App.json('/comandas/'+k,{m:'PATCH',v:{personas:c.personas,total:c.total,promos:c.promos||[]}});comandas[k]=c;pintar();}
@@ -54,30 +56,35 @@ const falla=(e,t='No se guardó. Revisa la conexión')=>toast(/HTTP|fetch|networ
 const intenta=f=>async(...a)=>{if(Caja.ocupado)return;Caja.ocupado=true;try{await f(...a);}catch(e){falla(e);}finally{Caja.ocupado=false;}};
 // Lo que se agrega desde Caja se manda a cocina en un solo papel, cuando terminan de agregar. Queda en la comanda para que lo imprima
 // la compu de la caja aunque lo agreguen desde un celular.
-const nuevo={};
+const nuevo=JSON.parse(S.get('nuevo')||'{}'),guardaNuevo=()=>S.set('nuevo',JSON.stringify(nuevo,(k,v)=>k==='t'?undefined:v)); // aguanta una recarga
 function apuntar(k,i,d,espera){
   if(esUE(comandas[k]||{}))return;const N=nuevo[k]=nuevo[k]||{I:{}},x=N.I[i.nombre]=N.I[i.nombre]||{nombre:i.nombre,qty:0,precio:i.precio,comentario:i.com||''};
-  x.qty+=d;clearTimeout(N.t);N.t=setTimeout(()=>aCocina(k),espera);
+  x.qty+=d;clearTimeout(N.t);N.t=setTimeout(()=>aCocina(k),espera);guardaNuevo();
 }
 async function aCocina(k){
-  const N=nuevo[k];if(!N)return;clearTimeout(N.t);delete nuevo[k];
+  const N=nuevo[k];if(!N)return;clearTimeout(N.t);delete nuevo[k];guardaNuevo();
   const L=Object.values(N.I).filter(x=>x.qty>0).map(x=>({...x,subtotal:RM.r2(x.qty*x.precio)}));if(!L.length||!comandas[k])return;
   const id='n'+Date.now();
   try{if(!await App.json('/comandas/'+k+'/timestamp')){toast('Esa comanda ya se cerró. Lo último no se mandó a cocina',true);return;}
     await App.json('/comandas/'+k+'/cocina/'+id,{m:'PUT',v:{hora:horaTxt(),items:L}});if(comandas[k])(comandas[k].cocina=comandas[k].cocina||{})[id]={hora:horaTxt(),items:L};setTimeout(poll);}
-  catch(e){const M=nuevo[k]=nuevo[k]||{I:{}};L.forEach(x=>{const y=M.I[x.nombre];if(y)y.qty+=x.qty;else M.I[x.nombre]=x;});clearTimeout(M.t);M.t=setTimeout(()=>aCocina(k),5000);}
+  catch(e){const M=nuevo[k]=nuevo[k]||{I:{}};L.forEach(x=>{const y=M.I[x.nombre];if(y)y.qty+=x.qty;else M.I[x.nombre]=x;});clearTimeout(M.t);M.t=setTimeout(()=>aCocina(k),5000);guardaNuevo();}
 }
 const cantidad=intenta(async(k,pi,ii,d)=>{
   const antes=personas(comandas[k])[pi].items[ii],c=await fresca(k);if(c.cobro){pintar();throw new Error('Ya está cobrada');}
   const i=c.personas[pi]&&c.personas[pi].items[ii];if(!i||i.nombre!==antes.nombre){pintar();throw new Error('La comanda cambió. Revísala y vuelve a intentar');}
   if(i.qty+d<=0&&items(c).length===1)throw new Error('Es lo único que lleva. Usa Cancelar');
-  i.qty+=d;if(i.qty<=0)c.personas[pi].items.splice(ii,1);await guardarItems(k,c);apuntar(k,i,d,8000);
+  // Si ya cambió la promoción o el precio, lo que se suma va en su propio renglón
+  let j=i;if(d>0&&!esUE(c)){
+    const pv=promosDe(c),x=opciones('local').flatMap(o=>o.L).find(x=>x.pid===i.pid&&x.n===i.nombre),p=x?x.p:i.precio,I=c.personas[pi].items;if(x&&x.off)throw new Error(i.nombre+' está agotado');
+    if(i.pv!==pv||i.precio!==p){j=I.find(y=>y.nombre===i.nombre&&y.pv===pv&&y.precio===p&&(y.com??y.comentario??'')===(i.com??i.comentario??''));if(!j){j={...i,qty:0,precio:p,pv};delete j.subtotal;I.splice(ii+1,0,j);}}
+  }
+  j.qty+=d;if(j.qty<=0)c.personas[pi].items.splice(c.personas[pi].items.indexOf(j),1);await guardarItems(k,c);apuntar(k,j,d,8000);
 });
 const ponEstado=intenta(async(k,e)=>{await fresca(k);await App.json('/comandas/'+k+'/estado',{m:'PUT',v:e});comandas[k].estado=e;pintar();});
 const revisado=intenta(async k=>{await fresca(k);await App.json('/comandas/'+k+'/revisar',{m:'DELETE'});delete comandas[k].revisar;pintar();});
 const cancelar=intenta(async k=>{
   const c=await fresca(k),m=(prompt('Motivo para cancelar '+nombre(c)+' por '+pesos(c.total)+':')||'').trim();if(!m){toast('No se canceló, falta el motivo',true);return;}
-  await App.json('/comandas/'+k,{m:'DELETE'});delete comandas[k];
+  await App.json('/comandas/'+k,{m:'DELETE'});delete comandas[k];if(esUE(c))TicketUber.olvida(k,c);
   App.anotar([{quien:App.dentro?App.quien:'Caja',accion:'Cancelación',canal:esUE(c)?'Uber Eats':'Local',producto:[nombre(c),c.mesero,c.hora].filter(Boolean).join(', '),antes:'$'+c.total,ahora:m}]);
   if(App.arg)location.hash='#caja';else pintar();toast('Comanda cancelada');
 });
@@ -112,6 +119,7 @@ function repartir(total,pesosDe){
   return pesosDe.map(p=>{ac+=S0?p:1;const h=Math.round(C*ac/(S0||pesosDe.length)),x=h-ya;ya=h;return x/100;});
 }
 async function cobrar(k,o={}){
+  await Promise.all(Object.keys(nuevo).map(aCocina)); // lo que se acaba de agregar sale a cocina antes de cobrar
   const corrige=!!(comandas[k]||{}).cobro;let K,D={};
   try{const T=await App.json('/comandas')||{};if(!T[k]){delete comandas[k];pintar();throw new Error('Esa comanda ya no está en caja');}
     libre(T[k]);if(T[k].cobro&&!corrige){comandas[k]=T[k];pintar();throw new Error('Ya estaba cobrada');}
@@ -181,7 +189,9 @@ async function cobrar(k,o={}){
         if(e&&ta){cobro.efectivo=e;cobro.tarjeta=ta;}if(g)cobro.grupo=g;if(L)cobro.division={modo,partes:L,...(modo==='quien'?{quien:Z.map(z=>z.a>=N?-1:z.a)}:{})};
         v[y+'/cobro']=cobro;v[y+'/estado']='entregado';
       });
-      await App.json('/comandas',{m:'PATCH',v});K.forEach(y=>comandas[y]={...T[y],cobro:v[y+'/cobro'],estado:'entregado'});
+      await App.json('/comandas',{m:'PATCH',v});      const q=await Promise.all(K.map(y=>App.json('/comandas/'+y)));
+      if(q.some(c=>!c||!c.timestamp||c.cierre)){const S0=K.filter((y,i)=>q[i]&&!q[i].timestamp);if(S0.length)await App.json('/comandas',{m:'PATCH',v:Object.fromEntries(S0.map(y=>[y,null]))});cerrarDlg();poll();throw new Error('La caja estaba cerrando ese día y este cobro pudo no llegar al Sheet. Revísenlo en la pestaña Ventas');}
+      K.forEach(y=>comandas[y]={...T[y],cobro:v[y+'/cobro'],estado:'entregado'});
       const m=[...new Set(K.map(y=>v[y+'/cobro'].metodo))];cerrarDlg();if(App.arg)location.hash='#caja';else pintar();toast('Cobro registrado, '+conQue(m.length>1?'mixto':m[0])+(x.p?', propina '+pesos(x.p):''));
     }finally{if($('cOk'))$('cOk').disabled=false;}});
 }
@@ -212,6 +222,7 @@ function uber(){
   $('uOk').onclick=intenta(async()=>{const L=lineas();if(!L.length)throw new Error('Marca los productos primero');
     const di=$('uDi').value;if(!/^\d{4}-\d\d-\d\d$/.test(di)||di>$('uDi').max)throw new Error('Revisa el día');const fe=di.split('-').reverse().join('/');
     const co=limpio($('uCo').value).toUpperCase();if(co&&Object.values(comandas).some(c=>esUE(c)&&String(c.codigoUE).toUpperCase()===co&&(c.fecha||fechaTxt())===fe)&&!confirm('El pedido '+co+' ya está registrado. ¿Registrarlo otra vez?'))return;
+    if(co&&TicketUber.visto(fe,co)&&!Object.values(comandas).some(c=>esUE(c)&&String(c.codigoUE).toUpperCase()===co)&&!confirm('El pedido '+co+' de ese día ya se había registrado, quizá en un día que ya cerraron. ¿Registrarlo otra vez?'))return;
     const promos=RM.vigentes('uber'),total=RM.aplicar(L,promos),cl=limpio($('uCl').value)||'Cliente UE';$('uOk').disabled=true;
     try{const nv={mesa:'Uber Eats',mesero:'UberEats',cliente:cl,codigoUE:limpio($('uCo').value)||'UE'+String(Date.now()).slice(-4),canal:'ubereats',hora:limpio($('uHo').value)||horaTxt(),fecha:fe,timestamp:fe===fechaTxt()?Date.now():+new Date(di+'T12:00'),total,nota:'',promos,personas:[{nombre:cl,items:L}],estado:'entregado'};await App.json('/comandas',{m:'POST',v:nv});TicketUber.capturado(nv);cerrarDlg();toast('Pedido de Uber registrado'+(fe===fechaTxt()?'':' en el '+diaDe(fe,true)));setTimeout(poll);}
     finally{if($('uOk'))$('uOk').disabled=false;}});
@@ -241,8 +252,8 @@ function corte(dia){
   if(App.esCaja){$('kI').onclick=()=>imprimir(buildCorteTicket(dia));$('kC').onclick=()=>cerrarDia(dia);}
 }
 // El día se quita de la caja solo cuando el Sheet contesta que guardó todas las ventas
-let cerrando=false;
-const lista0=k=>JSON.parse(S.get(k)||'[]'),quita=async K=>{await App.json('/comandas',{m:'PATCH',v:Object.fromEntries(K.map(k=>[k,null]))});S.del('enviadas');};
+let cerrando=false,vuelta=0; // vuelta: una lectura que salió antes de quitar comandas ya no sirve
+const lista0=k=>JSON.parse(S.get(k)||'[]'),quita=async K=>{vuelta++;await App.json('/comandas',{m:'PATCH',v:Object.fromEntries(K.map(k=>[k,null]))});S.set('enviadas',JSON.stringify(lista0('enviadas').filter(k=>!K.includes(k))));vuelta++;},marca=(K,c)=>App.json('/comandas',{m:'PATCH',v:Object.fromEntries(K.map(k=>[k+'/cierre',c]))});
 // En una cuenta con efectivo y tarjeta, el Sheet recibe cuánto fue con tarjeta
 const paraSheet=({cierre,...c})=>c.cobro&&c.cobro.metodo==='mixto'?{...c,cobro:{...c.cobro,metodo:'mixto, tarjeta '+(+c.cobro.tarjeta||0).toFixed(2)}}:c;
 // true: ya están todas, false: no está ninguna, undefined: no se pudo saber
@@ -256,40 +267,47 @@ async function estanEnSheet(L){
 }
 function preguntaSheet(dia,n){
   abrirDlg('Falta confirmar el cierre',`<p>La vez pasada el Sheet no contestó si guardó ${n===1?'la venta':'las '+n+' ventas'} del ${esc(diaDe(dia))}.</p><p>Abre el Google Sheet, pestaña Ventas, y revisa los últimos renglones. Así no se guardan dos veces.</p><button class="btn" id="kSi">Ya están en el Sheet</button><button class="btn" id="kNo">No están, mandarlas</button>`);
-  $('kSi').onclick=()=>cerrarDia(dia,true);$('kNo').onclick=()=>cerrarDia(dia,false);
+  const va=x=>{corte(dia);cerrarDia(dia,x);};$('kSi').onclick=()=>va(true);$('kNo').onclick=()=>va(false);
 }
 async function cerrarDia(dia,ya){
   if(!App.esCaja||cerrando)return;cerrando=true;const b=$('kC'),pon=(t,x)=>{if(b){b.disabled=x;b.textContent=t;}};let K=[],mio=false;
   const lee=async()=>{const T=await App.json('/comandas')||{};return Object.fromEntries(Object.entries(T).filter(([,c])=>(c.fecha||fechaTxt())===dia));},sin=D=>JSON.stringify(Object.entries(D).map(([k,{cierre,...c}])=>[k,c]));
-  const suelta=()=>mio?App.json('/comandas',{m:'PATCH',v:Object.fromEntries(K.map(k=>[k+'/cierre',null]))}).catch(()=>{}):0;
+  const suelta=()=>mio?marca(K,null).catch(()=>{}):0;
   try{
     pon('Revisando',true);const D=await lee();K=Object.keys(D);if(!K.length)throw new Error('No hay comandas para guardar');
-    const env=new Set(lista0('enviadas')),dud=lista0('dudosas').filter(k=>D[k]&&!env.has(k));
+    const env=new Set(lista0('enviadas')),dud=K.filter(k=>duda(D[k])&&!env.has(k));
     if(dud.length){
       if(ya===undefined&&App.dentro)ya=await estanEnSheet(dud.map(k=>D[k]));
       if(ya===undefined){preguntaSheet(dia,dud.length);return;}
-      if(ya){dud.forEach(k=>env.add(k));S.set('enviadas',JSON.stringify([...env]));}S.del('dudosas');
+      if(ya){dud.forEach(k=>env.add(k));S.set('enviadas',JSON.stringify([...env]));}
+      else{
+        // El Sheet puede tardar unos minutos en escribir: que todavía no estén no quiere decir que no lleguen
+        const fa=Math.ceil((24e4-Math.min(...dud.map(k=>Math.abs(Date.now()-D[k].cierre.ts))))/6e4);
+        if(fa>0)throw new Error('El Sheet todavía puede estar guardando. Espera '+fa+' minuto'+(fa>1?'s':'')+' y vuelve a cerrar el día');
+        await marca(dud,null);dud.forEach(k=>delete D[k].cierre);
+      }
     }
     const falta=K.filter(k=>!esUE(D[k])&&!D[k].cobro);
     if(!confirm((falta.length?'Ojo: faltan '+falta.length+' por cobrar ('+falta.map(k=>nombre(D[k])+' $'+D[k].total).join(', ')+').\n\n':'')+'Cerrar el '+diaDe(dia)+' con '+K.length+' comandas? '+(PRUEBA?'En la prueba no se guarda en Sheets, solo se limpia.':'Se guardan en Google Sheets y se quitan de la caja.')))return;
     pon('Guardando',true);
     // Aparta las comandas para que nadie las cobre ni les agregue mientras se guardan, y confirma que nada cambió
     let eq=S.get('equipo');if(!eq){eq=Math.random().toString(36).slice(2,8);S.set('equipo',eq);}
-    let E=await lee();if(Object.values(E).some(c=>c.cierre&&c.cierre.eq!==eq&&Date.now()-c.cierre.ts<6e5))throw new Error('Otra compu está cerrando este día');
-    mio=true;await App.json('/comandas',{m:'PATCH',v:Object.fromEntries(K.map(k=>[k+'/cierre',{eq,ts:Date.now()}]))});await new Promise(r=>setTimeout(r,1500));E=await lee(); // da tiempo a ver si otra compu también lo está cerrando
+    let E=await lee();if(Object.entries(E).some(([k,c])=>c.cierre&&!env.has(k)&&(duda(c)||c.cierre.eq!==eq&&reciente(c))))throw new Error('Otra compu está cerrando este día');
+    mio=true;await marca(K,{eq,ts:Date.now()});await new Promise(r=>setTimeout(r,1500));E=await lee(); // da tiempo a ver si otra compu también lo está cerrando
     if(Object.values(E).some(c=>c.cierre&&c.cierre.eq!==eq)){mio=false;throw new Error('Otra compu está cerrando este día');}
     if(sin(E)!==sin(D)){await suelta();mio=false;Object.assign(comandas,E);corte(dia);throw new Error('Algo cambió mientras confirmabas. Revisa el corte y ciérralo otra vez');}
     if(!PRUEBA){
       try{const r=lista0('respaldos');r.push({cuando:new Date().toISOString(),comandas:D});S.set('respaldos',JSON.stringify(r.slice(-15)));}catch(e){}
       const N=K.filter(k=>!env.has(k));
       if(N.length){
-        S.set('dudosas',JSON.stringify(N));
-        try{const r=await fetch(RM.SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({comandas:N.map(k=>paraSheet(D[k]))}),signal:AbortSignal.timeout(90000)}),d=await r.json();if(!d.ok||d.ventas!==undefined&&d.ventas!==N.length)throw new Error(d.error);}
-        catch(e){throw new Error('El Sheet no confirmó que guardó las ventas. No se borró nada. Vuelve a cerrar el día en unos minutos');}
-        N.forEach(k=>env.add(k));S.set('enviadas',JSON.stringify([...env]));S.del('dudosas');
+        // Desde aquí y hasta que conteste, el cierre queda en duda para todos los equipos
+        await marca(N,{eq,ts:Date.now(),duda:true});mio=false;let termino=false;
+        try{const r=await fetch(RM.SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({comandas:N.map(k=>paraSheet(D[k]))}),signal:AbortSignal.timeout(90000)}),d=await r.json();termino=true;if(!d.ok||d.ventas!==undefined&&d.ventas!==N.length)throw new Error(d.error);}
+        catch(e){if(termino)await marca(N,{eq,ts:0,duda:true}).catch(()=>{});throw new Error('El Sheet no confirmó que guardó las ventas. No se borró nada. Vuelve a cerrar el día en unos minutos');}
+        N.forEach(k=>env.add(k));S.set('enviadas',JSON.stringify([...env]));
       }
     }
-    mio=false;let limpio=true;try{await quita(K);K.forEach(k=>{delete comandas[k];vistas.delete(k);});S.set('vistas',JSON.stringify([...vistas]));}catch(e){limpio=false;}
+    mio=false;let limpio=true;try{await quita(K);K.forEach(k=>delete comandas[k]);}catch(e){limpio=false;}
     cerrarDlg();location.hash='#caja';pintar();toast(PRUEBA?'Día cerrado en la prueba. No se mandó a Sheets':limpio?'Día cerrado. El Sheet confirmó '+K.length+' venta'+(K.length>1?'s':''):'Las ventas ya están en el Sheet. La caja se limpia sola cuando vuelva internet',!limpio);
   }catch(e){await suelta();falla(e);}
   finally{cerrando=false;pon('Guardar y cerrar el día',false);}
@@ -297,20 +315,22 @@ async function cerrarDia(dia,ya){
 // ── En vivo ──
 function pitido(){try{const c=new(window.AudioContext||webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.setValueAtTime(.3,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.4);o.start();o.stop(c.currentTime+.4);}catch(e){}}
 // Comandas a cocina, una por una. La que no sale se queda en el aviso de Caja hasta que se imprima.
-const guardaPapel=()=>{for(const k of sinPapel)if(!hay(k))sinPapel.delete(k);S.set('sinpapel',JSON.stringify([...sinPapel]));};
+// Si la comanda completa sigue sin salir, lo agregado ya va incluido en ella
+const conTodo=t=>{const k=t.split('|')[0];return t!==k&&sinPapel.has(k)&&!saliendo.has(k);};
+const guardaPapel=()=>{for(const t of sinPapel)if(!hay(t)||conTodo(t))sinPapel.delete(t);S.set('sinpapel',JSON.stringify([...sinPapel]));};
 function ticketDe(t){
   const c=cdaDe(t);if(!t.includes('|'))return TK.comanda(c);
   const n=masDe(t),R=TK.comanda({...c,hora:n.hora,nota:'',personas:[{nombre:'',items:Object.values(n.items||{})}]});R.splice(3,0,{c:'SE AGREGA',t:3,n:1});return R.slice(0,-1);
 }
 let turno=Promise.resolve();
 function papel(K){
-  K=K.filter(k=>hay(k)&&!saliendo.has(k));K.forEach(k=>{sinPapel.add(k);saliendo.add(k);});guardaPapel();
+  K=K.filter(k=>hay(k)&&!saliendo.has(k)&&!conTodo(k));K.forEach(k=>{sinPapel.add(k);saliendo.add(k);});guardaPapel();
   return turno=turno.then(async()=>{for(const k of K){if(!hay(k)||await imprimir(ticketDe(k),true))sinPapel.delete(k);saliendo.delete(k);guardaPapel();}if(App.vista==='caja')pintar();});
 }
 async function poll(){
-  if(!App.fb||Caja.ocupado)return;let d;
+  if(!App.fb||Caja.ocupado)return;let d;const g=vuelta;
   try{d=await App.json('/comandas')||{};}catch(e){App.estado(false);return;}
-  if(Caja.ocupado)return;App.estado(true);
+  if(Caja.ocupado||g!==vuelta)return;App.estado(true);
   // Ventas que el Sheet ya confirmó pero no se alcanzaron a quitar de la caja
   if(App.esCaja&&!cerrando){const L=JSON.parse(S.get('enviadas')||'[]').filter(k=>d[k]);if(L.length)try{await quita(L);L.forEach(k=>delete d[k]);}catch(e){return;}}
   const nuevas=Object.keys(d).filter(k=>!vistas.has(k)),f=fechaTxt()+JSON.stringify(d);
@@ -321,7 +341,7 @@ async function poll(){
     const locales=nuevas.filter(k=>!esUE(d[k]));
     if(locales.length&&(App.esCaja||!primera)){aviso=locales[locales.length-1];if(App.esCaja){pitido();if(S.get('impresora')){
       // Solo sale lo de hoy que falta servir. Lo ya cobrado hace rato, como cuando la compu estuvo apagada, se ofrece en el aviso.
-      const H=locales.filter(k=>esHoy(d[k])),va=k=>!d[k].cobro||Date.now()-(d[k].timestamp||0)<6e5;
+      const H=locales.filter(k=>!primera||esHoy(d[k])),va=k=>!primera||!d[k].cobro||Date.now()-(d[k].timestamp||0)<6e5;
       H.filter(k=>!va(k)).forEach(k=>sinPapel.add(k));guardaPapel();papel(H.filter(va));
     }}}
     // Se marcan antes de imprimir: si la impresora tarda, la siguiente vuelta no las manda otra vez
@@ -329,8 +349,9 @@ async function poll(){
   }
   if(App.esCaja){ // lo agregado después; si la comanda apenas llegó, ya va incluido en su papel
     const T=Object.keys(d).flatMap(k=>esUE(d[k])?[]:Object.keys(d[k].cocina||{}).map(n=>k+'|'+n)),ya=new Set(JSON.parse(S.get('agregados')||'[]')),X=T.filter(t=>!ya.has(t));
-    if(X.length||ya.size>T.length){S.set('agregados',JSON.stringify(T));const P=X.filter(t=>{const k=t.split('|')[0];return!nuevas.includes(k)&&esHoy(d[k])&&!d[k].cobro;});if(P.length&&S.get('impresora'))papel(P);}
+    if(X.length||ya.size>T.length){S.set('agregados',JSON.stringify(T));const P=X.filter(t=>{const k=t.split('|')[0];return!nuevas.includes(k)&&(!primera||esHoy(d[k]));}),va=t=>!primera||!d[t.split('|')[0]].cobro||Date.now()-t.split('|n')[1]<6e5;if(P.length&&S.get('impresora')){P.filter(t=>!va(t)).forEach(t=>sinPapel.add(t));guardaPapel();papel(P.filter(va));}}
   }
+  if(primera)Object.keys(nuevo).forEach(k=>setTimeout(()=>aCocina(k)));
   primera=false;if(f!==firma||nuevas.length){firma=f;if(App.vista==='caja')pintar();if(App.vista==='ventas'&&App.dentro)App.vistas.ventas.hoy();}
 }
 v.addEventListener('click',e=>{

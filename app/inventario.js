@@ -75,7 +75,9 @@ async function traer(forzar){
 const deCmd=c=>{const m=String(c.fecha||'').match(/^(\d\d)\/(\d\d)\/(\d{4})$/);return{f:m?m[3]+'-'+m[2]+'-'+m[1]:hoy(),h:h24(c.hora),ll:Caja.esUE(c)||/llevar/i.test(String(c.mesa))};};
 // Al hacer el corte las comandas salen de Caja. Se siguen contando hasta volver a leer el Sheet
 setInterval(()=>{const k=comandas,falta=Object.keys(antesK).filter(x=>!k[x]);falta.forEach(x=>trans[x]={t:Date.now(),c:antesK[x]});antesK={...k};if(falta.length&&App.dentro&&ventas)traer(true);},700);
-const enCaja=()=>[...Object.entries(comandas),...Object.entries(trans).filter(([k])=>!comandas[k]).map(([k,x])=>[k,x.c])].map(([k,c])=>({c,me:'#'+k}));
+// Un cierre en duda puede estar ya en el Sheet y seguir en la caja: se cuenta una sola vez
+const yaEnSheet=c=>{if(!c.cierre||!c.cierre.duda)return false;const x=deCmd(c),me=Caja.esUE(c)?'Uber Eats':'Mesa '+c.mesa;return pedidos.some(p=>p.f===x.f&&p.h===x.h&&p.me===me);};
+const enCaja=()=>[...Object.entries(comandas),...Object.entries(trans).filter(([k])=>!comandas[k]).map(([k,x])=>[k,x.c])].filter(([,c])=>!yaEnSheet(c)).map(([k,c])=>({c,me:'#'+k}));
 const vivas=()=>enCaja().flatMap(({c,me})=>{const x={...deCmd(c),me};return Caja.personas(c).flatMap(p=>(p.items||[]).map(i=>({...x,n:i.nombre,q:+i.qty||0})));});
 // Cuánto artículo se va en cada pedido por las bolsitas. null si falta un dato
 const porPed=(b,a)=>{if(!a||!(b.kg>0&&b.sal>0&&b.ped>0))return null;const f=/^manojo/i.test(a.u)?b.peso:1;return f>0?b.ped*b.kg/b.sal/f:null;};

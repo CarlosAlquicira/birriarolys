@@ -117,7 +117,8 @@ const dePapel=c=>TK.uber(c);
 // Registra una sola vez por código y día, aunque se reimprima o ya lo hayan capturado a mano
 const reg=()=>{try{return JSON.parse(S.get('uber_ya')||'[]');}catch(e){return[];}};
 const apunta=k=>S.set('uber_ya',JSON.stringify([...reg(),k].slice(-400)));
-const capturado=c=>{const[d,m,a]=c.fecha.split('/');apunta('ue'+a+m+d+'-'+String(c.codigoUE).toUpperCase());}; // los capturados a mano tampoco se repiten
+const llave=(f,co)=>'ue'+orden8(f)+'-'+String(co).toUpperCase(),orden8=f=>String(f).split('/').reverse().join(''),visto=(f,co)=>reg().includes(llave(f,co)),olvida=(k,c)=>S.set('uber_ya',JSON.stringify([...reg()].filter(x=>x!==k&&x!==llave(c.fecha,c.codigoUE))));
+const capturado=c=>apunta(llave(c.fecha,c.codigoUE)); // los capturados a mano tampoco se repiten
 async function registrar(T){
   const A=armar(T),k=clave(T),c=comanda(T,A);
   if(!T.items.length)throw new Error('No se leyeron los platillos');
@@ -178,6 +179,6 @@ function banner(){
 }
 async function reimprimir(){const L=sinPapel;sinPapel=[];Caja.pintar();for(const c of L)if(!await Caja.imprimir(dePapel(c)))sinPapel.push(c);Caja.pintar();}
 const accion=a=>{if(a==='ubPapel')reimprimir();else if(a==='ubVisto'){mal='';Caja.pintar();}else conectar().catch(e=>toast(e.message,true));};
-return{capturado,leer,renglones,armar,comanda,papel,dePapel,producto,fecha,dinero,archivo,revisar,conectar,arrancar,banner,accion,get estado(){return estado;},get carpeta(){return dir&&dir.name;}};
+return{capturado,visto,olvida,leer,renglones,armar,comanda,papel,dePapel,producto,fecha,dinero,archivo,revisar,conectar,arrancar,banner,accion,get estado(){return estado;},get carpeta(){return dir&&dir.name;}};
 })();
 TicketUber.arrancar();

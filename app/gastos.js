@@ -62,7 +62,7 @@ const fila=g=>`<button class="gfi" data-ed="${esc(g.id)}"><span><b>${esc(g.que||
 function registrar(){
   const e=editar&&todos('gasto').find(g=>g.id===editar),I=Costos.insumos(),q=[...new Set(todos('gasto').map(g=>g.que).filter(Boolean))].slice(-60),ult=todos('gasto').sort((a,b)=>b.id.localeCompare(a.id)).slice(0,8);
   if(e){fecha=e.fecha;cat=e.cat;pago=e.pago;puso=e.puso;}
-  return`<form class="tarj pad form" id="gF"><h2 style="margin:0">${e?'Corregir compra':'Registrar compra'}</h2>
+  return`<form class="tarj pad form" id="gF" novalidate><h2 style="margin:0">${e?'Corregir compra':'Registrar compra'}</h2>
   <label>Cuánto pagaron ($)<input class="campo gmonto" id="gM" inputmode="decimal" autocomplete="off" value="${e?e.m:''}" required></label>
   <div><p class="leg">Comida y empaque</p><div class="chips">${COMIDA.map(c=>chip('cat',c,cat)).join('')}</div></div>
   <div><p class="leg">Otras compras</p><div class="chips">${OTROS.map(c=>chip('cat',c,cat)).join('')}</div></div>
@@ -106,12 +106,13 @@ v.addEventListener('click',e=>{
 v.addEventListener('submit',e=>{
   if(e.target.id!=='gF')return;e.preventDefault();const m=dinero($('gM').value),f=$('gD').value,i=$('gI').value,n=dinero($('gC').value);
   if(!(m>0))return toast('Revisa cuánto pagaron',true);if(!/^\d{4}-\d{2}-\d{2}$/.test(f)||f>hoy())return toast('Revisa el día',true);if(i&&!(n>0))return toast('Falta la cantidad del insumo',true);
-  if(!editar&&dia0!==hoy()&&f===dia0){alDia();$('gD').value=fecha;insumo();return toast('La página era de otro día. Revisa el día y guarda otra vez',true);}
+  if(!editar&&dia0!==hoy()&&f===dia0){alDia();$('gD').max=$('gD').value=fecha;insumo();return toast('La página era de otro día. Revisa el día y guarda otra vez',true);}
   const I=Costos.insumos().find(x=>x.id===i),ya=i?Inventario.respuesta($('gP')):null;if(ya===undefined)return toast('Digan si ya estaba contado',true);
   if(I&&I.porCompra>0&&(m/n>I.porCompra*4||m/n<I.porCompra/4)&&!confirm(`Sale a ${pesos(m/n)} por ${I.por.toLowerCase()}${I.pza>1?' de '+I.pza:''} y normalmente cuesta ${pesos(I.porCompra)}. La cantidad está bien?`))return;
   const id=editar||nid(),era=!!editar,y=era&&todos('gasto').find(g=>g.id===id)||{hora:f===hoy()?new Date().toTimeString().slice(0,8):''};if(ya!==null){const h=Inventario.horaDe($('gP'),ya);y.hora=ya||!y.hora||y.hora<h?h:y.hora;}fecha=f;mes=f.slice(0,7);editar=null;if(era){tab='compras';fecha=hoy();}
   poner([{id,r:[id,'gasto',datos({...y,fecha:f,cat,que:$('gQ').value,pago,puso,ins:i,cant:n,quien:App.quien,duda:'',pz:I?I.pza:0}),RM.r2(m)]}]);toast((era?'Corregido: ':'Guardado: ')+pesos(m)+' de '+cat+(!i&&COMIDA.includes(cat)?'. No entró al inventario porque falta artículo y cantidad':''));if(!era)$('gM').focus({preventScroll:true});scrollTo(0,0);
 });
+v.addEventListener('focusin',e=>{if(e.target.id==='gD')e.target.max=hoy();});
 addEventListener('visibilitychange',()=>{if(!document.hidden&&App.vista==='gastos'&&!editar&&!($('gM')||{}).value&&alDia())pintar();});
 App.vistas.gastos={pintar(){alDia();pintar();subir();}};
 return{tomar,poner,subir,filas,todos,datos,categorias:[...COMIDA,...OTROS],pendientes:()=>pend.length};
