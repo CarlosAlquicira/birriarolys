@@ -19,7 +19,7 @@ function armar(d){
     insumos:T.Insumos.map(r=>({id:r[0],n:String(r[1]),u:String(r[2]),costo:Number(r[3])||0,cant:Number(r[4])||0})),
     preps:T.Preparaciones.map(r=>({id:r[0],n:String(r[1]),merma:Number(r[2])||0,ing:L(r[0],'ing'),out:T.Salidas.filter(s=>s[0]===r[0]).map(s=>({id:s[1],n:String(s[2]),pct:Number(s[3]),rinde:Number(s[4]),u:String(s[5])}))})),
     platos:T.Platillos.map(r=>({id:r[0],n:String(r[1]),local:n(r[2]),uber:n(r[3]),rappi:n(r[4]),didi:n(r[5]),ml:String(r[6]),mu:String(r[7]),nota:String(r[8]),ing:L(r[0],'ing'),emp:L(r[0],'emp')}))};
-  ajenos=T.Renglones.filter(r=>['gasto','fijo','venta'].includes(r[1]));Gastos.tomar(T);
+  ajenos=T.Renglones.filter(r=>['gasto','fijo','venta','inv'].includes(r[1]));Gastos.tomar(T);
   rev=d.rev;cambios=d.cambios||[];base=JSON.stringify(C);
 }
 function tablas(){
@@ -69,13 +69,14 @@ function platos(){
   $('t-platos').innerHTML=`<table class="tb nocel"><thead><tr>${['Platillo','Costo','Precio local','Ganancia local','Precio Uber','Les queda','Ganancia Uber'].map(t=>`<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${L.map(({d,c})=>`<tr><th scope="row"><button data-abrir="${esc(d.id)}">${esc(d.n)}</button>${av(d)}</th><td><b>${m2(c.total)}</b></td><td>${d.local?pesos(d.local):''}</td><td>${g(c.local)}</td><td>${d.uber?pesos(d.uber):''}</td><td>${q(c.uber)}</td><td>${g(c.uber)}</td></tr>`).join('')}</tbody></table>
   <div class="caja solocel">${L.map(({d,c})=>`<button class="pl" data-abrir="${esc(d.id)}"><b class="n">${esc(d.n)}</b><div class="tres"><span>Costo<strong>${m2(c.total)}</strong></span>${cifra('Local',c.local)}${cifra('Uber',c.uber)}</div>${av(d)}</button>`).join('')}</div><button class="btn" id="nuevoPlato" style="margin-top:14px">Agregar platillo</button>`;
 }
-function opciones(sel,conPlatos,yo){
+function opciones(sel,conPlatos,yo,emp){
   const g=(t,l)=>l.length?`<optgroup label="${t}">${l.map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.n)}</option>`).join('')}</optgroup>`:'';
   const o=C.preps.flatMap(p=>p.id===yo?[]:p.out);
+  if(emp){const E=Inventario.empaques(),L=[...C.insumos].sort((a,b)=>a.n.localeCompare(b.n));return g('Empaques',L.filter(i=>E.has(i.id)))+g('Otros insumos',L.filter(i=>!E.has(i.id)));}
   return g('Preparaciones',o)+g('Insumos',[...C.insumos].sort((a,b)=>a.n.localeCompare(b.n)))+(conPlatos?g('Otros platillos',C.platos.filter(p=>p.id!==yo&&!p.ing.some(l=>l.ref===yo))):'');
 }
 function renglones(o,t,conPlatos){
-  return `<div>${o[t].map((l,k)=>{const r=ref(l.ref),c=r.plato?partes(r.plato).reduce((a,b)=>a+b,0):r.cu;return `<div class="ren"><select class="campo" data-l="${t}|${k}|ref" aria-label="Insumo">${opciones(l.ref,conPlatos,o.id)}</select><span><input class="campo" inputmode="decimal" data-l="${t}|${k}|q" value="${l.q}" aria-label="Cantidad de ${esc(r.n)}"><small>${esc(r.u)}</small></span><span data-c="${t}|${k}">${m2(c*l.q)}</span><button class="x" data-lx="${t}|${k}" aria-label="Quitar ${esc(r.n)}">×</button></div>`;}).join('')}</div><button class="lnk" data-ln="${t}">Agregar renglón</button>`;
+  return `<div>${o[t].map((l,k)=>{const r=ref(l.ref),c=r.plato?partes(r.plato).reduce((a,b)=>a+b,0):r.cu;return `<div class="ren"><select class="campo" data-l="${t}|${k}|ref" aria-label="Insumo">${opciones(l.ref,conPlatos,o.id,t==='emp')}</select><span><input class="campo" inputmode="decimal" data-l="${t}|${k}|q" value="${l.q}" aria-label="Cantidad de ${esc(r.n)}"><small>${esc(r.u)}</small></span><span data-c="${t}|${k}">${m2(c*l.q)}</span><button class="x" data-lx="${t}|${k}" aria-label="Quitar ${esc(r.n)}">×</button></div>`;}).join('')}</div><button class="lnk" data-ln="${t}">${t==='emp'?'Agregar empaque':'Agregar renglón'}</button>${t==='emp'?' <button class="lnk" data-enuevo>Empaque nuevo</button>':''}`;
 }
 const total=(d)=>{const c=costeo(d);return `<div class="sum"><span>Ingredientes</span><span>${m2(c.ing)}</span></div><div class="sum"><span>Empaque</span><span>${m2(c.emp)}</span></div><div class="sum"><span>Merma, ${C.cfg.merma}%</span><span>${m2(c.merma)}</span></div><div class="sum"><span>Comisión de tarjeta, ${C.cfg.tarjeta}%</span><span>${m2(c.com)}</span></div><div class="sum t"><span>Costo total</span><span>${m2(c.total)}</span></div>`;};
 const canal=(x)=>x?`${pc(x.m)} de margen<br>${m2(x.ut)} de ganancia`:'Sin precio';
@@ -83,7 +84,7 @@ function detalle(){
   const d=C.platos.find(p=>p.id===abierto);if(!d){abierto=null;platos();return;}const c=costeo(d);
   $('t-platos').innerHTML=`<button class="regresa" id="volver">Ver todos los platillos</button>
   <div class="caja pad"><label class="l" for="dN" style="margin-top:0">Nombre</label><input class="campo" id="dN" value="${esc(d.n)}">${d.nota?`<div class="av">${esc(d.nota)} <button class="lnk" id="notaOk" style="color:inherit;padding:0">Ya lo revisé</button></div>`:''}${avisos(d).map(a=>`<div class="av">${esc(a)}</div>`).join('')}</div>
-  <div class="caja pad"><h2>Receta</h2>${renglones(d,'ing',true)}</div><div class="caja pad"><h2>Empaque</h2>${renglones(d,'emp')}</div>
+  <div class="caja pad"><h2>Receta</h2>${renglones(d,'ing',true)}</div><div class="caja pad"><h2>Empaque para Uber y para llevar</h2><p class="ayuda">Se descuenta del inventario solo en esos pedidos. En el local usan loza.${(L=>L.length?' También se descuenta el empaque de '+esc(L.join(' y '))+'.':'')(d.ing.map(l=>C.platos.find(p=>p.id===l.ref)).filter(p=>p&&partes(p)[1]>0||p&&p.emp.length).map(p=>p.n))}</p>${renglones(d,'emp')}</div>
   <div class="caja pad"><h2>Costo</h2><div id="dT">${total(d)}</div></div>
   <div class="caja pad"><h2>Precio y ganancia</h2><p class="ayuda">En apps, pon el precio que ve el cliente.</p>${[['local','Local'],...Object.entries(APPS)].map(([k,n])=>`<div class="can"><b>${n}</b><input class="campo" inputmode="decimal" data-p="${k}" value="${d[k]??''}" placeholder="$" aria-label="Precio ${n}"><span data-pc="${k}">${canal(c[k])}</span></div>`).join('')}</div>
   <button class="btn sec" id="borrarPlato">Borrar platillo</button>`;
@@ -124,7 +125,8 @@ $('t-platos').addEventListener('click',e=>{
   else if(b.id==='notaOk'){d.nota='';detalle();}
   else if(b.id==='borrarPlato'){const u=C.platos.filter(p=>p.ing.some(l=>l.ref===d.id));if(u.length){toast('Lo usa '+u[0].n+'. Quítalo de ahí primero',true);return;}if(!confirm('Borrar "'+d.n+'" de costos?'))return;C.platos=C.platos.filter(p=>p!==d);abierto=null;platos();}
   else if(b.dataset.lx){const[k,i]=b.dataset.lx.split('|');d[k].splice(i,1);detalle();}
-  else if(b.dataset.ln){d[b.dataset.ln].push({ref:C.insumos[0].id,q:0});detalle();}
+  else if('enuevo' in b.dataset){const n=limpio(prompt('Nombre del empaque')||'');if(!n)return;const id='I'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);C.insumos.push({id,n,u:'pieza',costo:0,cant:1});Inventario.esEmpaque(id);d.emp.push({ref:id,q:1});insumos();detalle();toast('Falta su precio en Insumos. Toca Guardar cambios');}
+  else if(b.dataset.ln){const k=b.dataset.ln,E=k==='emp'?[...Inventario.empaques()].find(i=>!d.emp.some(l=>l.ref===i)&&C.insumos.some(x=>x.id===i)):null;d[k].push({ref:E||C.insumos[0].id,q:k==='emp'?1:0});detalle();}
   sucio();
 });
 $('t-insumos').addEventListener('input',e=>{
@@ -161,20 +163,40 @@ $('guardar').onclick=async()=>{
   if(PRUEBA){toast('En la prueba los costos no se guardan. Toca Descartar para regresarlos',true);return;}
   if(document.querySelector('[data-malo]')){toast('Hay una cantidad mal escrita, está en rojo',true);return;}
   if([...C.insumos,...C.platos].some(x=>!x.n)){toast('Hay un nombre vacío',true);return;}
+  const A0=JSON.parse(base),viejas=C.platos.map(p=>{const a=A0.platos.find(x=>x.id===p.id);return a?JSON.stringify([a.ing,a.emp])!==JSON.stringify([p.ing,p.emp])&&{id:p.id,ing:a.ing,emp:a.emp}:{id:p.id,...Inventario.previa(p.ml||p.n)};}).filter(Boolean);
   const b=$('guardar'),dif=diferencias();b.disabled=true;b.textContent='Guardando';
-  try{const d=await servidor({accion:'guardar',rev,tablas:tablas(),cfg:C.cfg,cambios:dif});rev=d.rev;base=JSON.stringify(C);
-    const f=new Date().toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'});cambios=[...dif.map(x=>[f,App.quien,...x]),...cambios];verCambios();sucio();toast('Costos guardados');}
+  const manda=()=>servidor({accion:'guardar',rev,tablas:tablas(),cfg:C.cfg,cambios:dif});
+  try{const d=await manda().catch(async e=>{
+      if(!e.viejo)throw e;
+      // Casi siempre lo que cambió fue un conteo, una compra o un ticket. Si nadie tocó costos, se guarda sobre lo último.
+      const x=await servidor({accion:'leer'}),mio=C,b0=base,r0=rev,a0=ajenos,c0=cambios;armar(x);const igual=base===b0;C=mio;cambios=c0;if(!igual){base=b0;rev=r0;ajenos=a0;throw e;}return manda();
+    });rev=d.rev;base=JSON.stringify(C);
+    const f=new Date().toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'});cambios=[...dif.map(x=>[f,App.quien,...x]),...cambios];verCambios();sucio();if(viejas.length)Inventario.versiones(viejas);toast('Costos guardados'+(viejas.length?'. La receta nueva cuenta desde ahora':''));}
   catch(e){toast(e.viejo?'Alguien más guardó antes. Anota tu cambio, toca Descartar y vuelve a hacerlo':'No se guardó: '+e.message,true);}
   finally{b.disabled=false;b.textContent='Guardar cambios';}
 };
 $('descartar').onclick=async()=>{if(!confirm('Descartar los cambios sin guardar?'))return;C=JSON.parse(base);todo();try{armar(await servidor({accion:'leer'}));todo();}catch(e){toast(e.message,true);}};
 async function entrar(){armar(await servidor({accion:'leer'}));$('toast').hidden=true;todo();}
 App.vistas.costos={pintar(){if(C&&!$('v-costos').querySelector('[data-malo]'))platos();}};
+// Lo que usa Inventario: abrir una receta, crearla ya armada y guardar un artículo sin pasar por Guardar cambios
+function ver(){location.hash='#costos';document.querySelector('[data-ct="platos"]').click();}
+function abrir(id){ver();abierto=id;platos();}
+function nuevo(n,ing,emp){const p={id:'D'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,local:enMenu('local',n),uber:enMenu('uber',n),rappi:null,didi:null,ml:n,mu:n,nota:'',ing,emp};C.platos.push(p);abrir(p.id);sucio();toast('Revísala y toca Guardar cambios');}
+async function directo(cambia,dif){
+  if(JSON.stringify(C)!==base)throw new Error('hay cambios sin guardar en Costos. Guárdalos o descártalos primero');
+  if(PRUEBA){const t=JSON.parse(JSON.stringify({...tablas(),Renglones:[...tablas().Renglones.filter(r=>r[1]==='ing'||r[1]==='emp'),...Gastos.filas()]}));cambia(t);armar({tablas:t,cfg:C.cfg,rev,cambios});todo();return;}
+  for(let i=0;i<5;i++){
+    const d=await servidor({accion:'leer'});cambia(d.tablas);
+    try{const g=await servidor({accion:'guardar',rev:d.rev,tablas:d.tablas,cfg:d.cfg,cambios:dif});armar({...d,rev:g.rev});todo();return;}
+    catch(e){if(!e.viejo)throw e;}
+  }
+  throw new Error('otro equipo está guardando. Intenta otra vez');
+}
 // Lo que usa Gastos: guarda sobre las mismas tablas sin perder cambios de costos sin guardar
-function alDia(d,antes){if(!C)return;if(JSON.stringify(C)===base){const c=cambios;armar(d);cambios=d.cambios||c;todo();}else if(rev===antes){rev=d.rev;ajenos=d.tablas.Renglones.filter(r=>['gasto','fijo','venta'].includes(r[1]));}}
+function alDia(d,antes){if(!C)return;if(JSON.stringify(C)===base){const c=cambios;armar(d);cambios=d.cambios||c;todo();}else if(rev===antes){rev=d.rev;ajenos=d.tablas.Renglones.filter(r=>['gasto','fijo','venta','inv'].includes(r[1]));}}
 const porCompra=i=>uni(i)!==i.u?i.costo:unit(i);
-return{entrar,servidor,alDia,uber:()=>C?C.cfg.uber:0,
-  insumos:()=>C?[...C.insumos].sort((a,b)=>a.n.localeCompare(b.n)).map(i=>({id:i.id,n:i.n,u:i.u,por:i.u,porCompra:porCompra(i)})):[],
+return{entrar,servidor,alDia,abrir,nuevo,directo,datos:()=>C,uni,ref,uber:()=>C?C.cfg.uber:0,
+  insumos:()=>C?[...C.insumos].sort((a,b)=>a.n.localeCompare(b.n)).map(i=>({id:i.id,n:i.n,u:i.u,por:i.u,pza:uni(i)!==i.u?i.cant:1,porCompra:porCompra(i)})):[],
   lista:()=>C?C.platos.map(p=>{const c=costeo(p);return{n:p.n,local:p.local,uber:p.uber,costo:c.ing+c.emp+c.merma};}):[],
   ponPrecio(id,p){const i=C&&C.insumos.find(x=>x.id===id);if(!i)return false;i.costo=RM.r2(uni(i)!==i.u?p:p*i.cant);insumos();sucio();document.querySelector('[data-ct="insumos"]').click();return true;},
   sucio:()=>!!C&&JSON.stringify(C)!==base};

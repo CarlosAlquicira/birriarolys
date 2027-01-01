@@ -66,7 +66,7 @@ const alMes=f=>f.m*PERI[f.per][1],activo=(f,m)=>(!f.desde||f.desde<=m)&&(!f.hast
 function cuentas(m,L=aplicar(base,pend),s={l:0,u:0,c:0}){
   const x=V.filter(r=>r.fecha.startsWith(m)),S=(l,k='total')=>l.reduce((a,r)=>a+r[k],0),loc=x.filter(r=>r.canal!=='Uber Eats'),ub=x.filter(r=>r.canal==='Uber Eats');
   const av=(dash.data('avance').data||[]).find(a=>a.id==='mes'),parcial=av&&av.hasta.startsWith(m)&&av.cierre>av.venta+1,k=parcial?av.cierre/av.venta:1;
-  const tasa=(cfg.tarjeta||0)*1.16/100,T=loc.filter(r=>r.metodo.toLowerCase()==='tarjeta'),con=loc.filter(r=>/tarjeta|efectivo/i.test(r.metodo));
+  const tasa=(cfg.tarjeta||0)*1.16/100,tar=r=>{const m=r.metodo.toLowerCase(),x=/^mixto.*tarjeta ([\d.]+)/.exec(m);return m==='tarjeta'?1:x?Math.min(1,x[1]/(r.total+r.propina||1)):0;},T=loc.filter(tar).map(r=>({total:r.total*tar(r),propina:r.propina*tar(r)})),con=loc.filter(r=>/tarjeta|efectivo/i.test(r.metodo));
   const local=S(loc)*k*(1+s.l),uber=S(ub)*k*(1+s.u),parte=S(con)?S(T)/S(con):0,prop=S(loc,'propina')*k,propT=S(T,'propina')*k;
   const Ve=de(L,'venta',venta),v=Ve.find(a=>a.mes===m),cerr=Ve.filter(a=>a.receta&&a.uber&&a.mes<(av?av.hasta.slice(0,7):'9')).sort((a,b)=>a.mes<b.mes?1:-1).slice(0,3),su=(l,q)=>l.reduce((a,b)=>a+b[q],0);
   const app=cerr.length?su(cerr,'bruto')/su(cerr,'uber'):2,rec=cerr.length?su(cerr,'receta')/(su(cerr,'local')+su(cerr,'bruto')):.36;
@@ -247,7 +247,7 @@ async function abrir(){
     const d=await servidor({tipo:'panel'});if(!d.panel)throw new Error('Falta publicar el código nuevo en Apps Script.');
     const c=await servidor({tipo:'costos',accion:'leer'});
     motor(d);tomar(c);analisis(d.pagina||'');guardaClave(clave);dentro=true;$('entrada').hidden=true;$('cab').hidden=$('lado').hidden=false;$('clave').value='';
-    $('estado').textContent='Leído '+new Date().toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'});ir();
+    $('estado').textContent='Leído '+new Date().toLocaleString('es-MX',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});ir();
   }catch(e){
     if(e.message==='Clave incorrecta'){clave='';guardaClave('');}
     if(!dentro){entrada();$('eIn').textContent=e.message;}else $('estado').textContent=e.message;

@@ -19,7 +19,7 @@ function juntar(x){
 }
 function ajustar(d){(d.h||[]).forEach(r=>r[2]=(r[2]||0)*dep(r[0]));(d.d||[]).forEach(r=>{if(r[1]==='U')r[3]*=dep(r[0]);});return d;}
 function hoy(){
-  if(!$('vH'))return;const T=Object.values(comandas),u=T.filter(Caja.esUE),l=T.filter(c=>!Caja.esUE(c)),t=c=>c.total,P={};
+  if(!$('vH'))return;const T=Object.values(comandas).filter(esHoy),u=T.filter(Caja.esUE),l=T.filter(c=>!Caja.esUE(c)),t=c=>c.total,P={};
   T.forEach(c=>Caja.personas(c).forEach(p=>(p.items||[]).forEach(i=>P[i.nombre]=(P[i.nombre]||0)+(+i.subtotal||0))));
   $('vH').innerHTML=`<div class="kpi">${kpi('Ventas de hoy',redondo(Caja.suma(T,t)),cu(T.length,'comanda'))}${kpi('Local',redondo(Caja.suma(l,t)),cu(l.length,'comanda'))}${kpi('Uber',redondo(Caja.suma(u,t)),cu(u.length,'pedido')+', depósito estimado')}${kpi('Por cobrar',redondo(Caja.suma(l.filter(c=>!c.cobro),t)),cu(l.filter(c=>!c.cobro).length,'mesa'))}</div>`;
 }
