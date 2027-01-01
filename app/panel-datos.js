@@ -187,6 +187,7 @@ uno('k-ventas', 'resumen', 'ventas', peso);
 uno('k-hasta', 'resumen', 'hasta', (s) => fecha(s, {month: 'long'}));
 uno('k-rep', 'revision', 'repetidas', String); uno('k-repm', 'revision', 'monto', peso);
 const signo = (n) => (n > 0 ? '+' : '') + Math.round(n) + '%';
+for (const [id, k] of [['a-ano', 0], ['a-anterior', 1]]) dash.draw(id, (e) => { const h = (dash.data('avance').data || []).find((a) => a.id === 'anio'); if (h) e.textContent = h.hasta.slice(0, 4) - k; });
 uno('a-hoy', 'mismafecha', 'este', peso); uno('a-antes', 'mismafecha', 'anterior', peso);
 uno('a-cam', 'mismafecha', 'cambioPct', signo); uno('a-ord', 'mismafecha', 'ordenesPct', signo);
 dash.draw('anios', (el) => {

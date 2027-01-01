@@ -2,8 +2,8 @@
 const $m=TK.pesos;
 // Cuánto entró en efectivo o con tarjeta. Una cuenta dividida puede traer de los dos.
 const enMetodo=(c,m)=>!c.cobro?0:c.cobro.metodo==='mixto'?+c.cobro[m]||0:c.cobro.metodo===m?+c.cobro.totalCobrado||0:0;
-function buildCorteTicket(){
-  const vals=Object.values(comandas);
+function buildCorteTicket(dia){
+  const vals=Object.values(comandas).filter(c=>!dia||(c.fecha||dia)===dia);
   const f=v=>parseFloat((v||0).toFixed(2));
   const sum=(arr,fn)=>f(arr.reduce((s,c)=>s+(parseFloat(fn(c))||0),0));
   const isUE=c=>c.canal==='ubereats';
@@ -20,7 +20,7 @@ function buildCorteTicket(){
   const tarjeta   = f(cTarjeta.reduce((s,c)=>s+enMetodo(c,'tarjeta'),0));
   const totalCobrado = f(efectivo+tarjeta+totalUE);
 
-  const fecha=new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const fecha=dia||new Date().toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'});
   const hora=new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
   const prodMap={};
   vals.forEach(c=>{

@@ -156,6 +156,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke
 <div class="hoj" id="nombre"><form>
   <div class="hcab"><h2 id="oTit"></h2><button type="button" class="reg" id="oCerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p id="oAyuda"></p><label for="oCampo" id="oLbl"></label><input class="campo" id="oCampo" autocomplete="off" maxlength="40"><button class="prin">Continuar</button></form></div>
+<div class="hoj" id="viejo"><section role="dialog" aria-modal="true" aria-labelledby="vTit">
+  <div class="hcab"><h2 id="vTit"></h2><button type="button" class="reg" id="vCerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="rol" style="padding:4px 20px 12px"><p id="vTxt"></p></div><div class="hpie"><button class="prin" id="vMandar">Abrir para enviarlo hoy</button><button class="liga" id="vBorrar" style="width:100%;color:var(--rojo)">Borrarlo</button></div></section></div>
 <div id="ok" role="status"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg><b>Pedido enviado</b><p id="okTxt"></p></div>
 <div id="toast" role="status" hidden></div>
 <script src="menu.js?v=3"></script>
@@ -166,10 +169,16 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const r2=n=>Math.round(n*100)/100;
 const lee=k=>{try{return localStorage.getItem(k)||'';}catch(e){return'';}},pon=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
 let fb=lee('rolys_fb'),mesero=lee('rolys_name'),pant='mesas',B={},P=null,reloj=null,ocupado=false;
-// Lo que falta por enviar aguanta aunque se cierre la app. Al día siguiente se borra.
+// Lo que falta por enviar aguanta aunque se cierre la app. Al día siguiente se aparta.
 const dia=()=>new Date().toDateString();
-try{const g=JSON.parse(lee('rolys_pend')||'{}');B=g.dia===dia()?g.B:JSON.parse(sessionStorage.getItem('rolys_pend')||'{}');for(const k in B)B[k].H=B[k].H||[];}catch(e){B={};}
-const guardar=()=>{pon('rolys_pend',JSON.stringify({dia:dia(),B:Object.fromEntries(Object.entries(B).filter(([,p])=>Object.keys(p.L).length))}));try{sessionStorage.removeItem('rolys_pend');}catch(e){}};
+try{const g=JSON.parse(lee('rolys_pend')||'{}');B=g.B||JSON.parse(sessionStorage.getItem('rolys_pend')||'{}');for(const k in B){B[k].H=B[k].H||[];B[k].dia=B[k].dia||g.dia||dia();}}catch(e){B={};}
+// Un pedido de otro día no se mezcla con los de hoy: se aparta para que decidan si se manda o se borra
+const viejo=p=>p.dia!==dia(),deDia=p=>new Date(p.dia).toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'});
+function apartar(){
+  for(const k in B){const p=B[k];if(!viejo(p))continue;if(!Object.keys(p.L).length)delete B[k];else if(!p.ap){delete B[k];p.ap=1;B[k+'|'+p.dia]=p;}}
+  if(P&&viejo(P)&&!ocupado){const q=Object.keys(P.L).length;cerrarNombre();mostrar('mesas');if(q)toast('Hay un pedido de otro día sin enviar',true);}
+}
+const guardar=()=>{pon('rolys_pend',JSON.stringify({B:Object.fromEntries(Object.entries(B).filter(([,p])=>Object.keys(p.L).length))}));try{sessionStorage.removeItem('rolys_pend');}catch(e){}};
 const esUE=()=>!!P&&P.canal==='ubereats',menu=()=>esUE()?RM.menu.uber:RM.menu.local;
 const titulo=p=>p.canal==='ubereats'?(p.codigo?'Uber '+p.codigo:'Uber'):/^\d+$/.test(p.mesa)?'Mesa '+p.mesa:p.mesa;
 function toast(t,err){const x=$('toast');x.textContent=t;x.className=err?'err':'';x.hidden=false;clearTimeout(x._t);x._t=setTimeout(()=>x.hidden=true,err?4000:2400);}
@@ -226,15 +235,25 @@ $('pedido').onclick=e=>{if(e.target===$('pedido')&&!ocupado)volver(1);};
 function pintar(){if(pant==='mesas')pMesas();else{pMenu();if(pant==='pedido')pPedido();}}
 
 function pMesas(){
+  apartar();
   $('quien').textContent=mesero;$('quien').setAttribute('aria-label',mesero+', cambiar de mesero');
-  const hay=k=>B[k]&&Object.keys(B[k].L).length,bt=(k,t,c)=>`<button class="${c}${hay(k)?' pend':''}" data-m="${esc(k)}">${c?esc(t):`<span class="num">${t}</span>`}${hay(k)?'<small>Sin enviar</small>':''}</button>`;
+  const hay=k=>B[k]&&Object.keys(B[k].L).length,bt=(k,t,c)=>`<button class="${c}${hay(k)?' pend':''}" data-m="${esc(k)}">${c?esc(t):`<span class="num">${t}</span>`}${hay(k)?`<small>Sin enviar${viejo(B[k])?', '+esc(deDia(B[k])):''}</small>`:''}</button>`;
   $('mesas').innerHTML=Array.from({length:MESAS},(_,i)=>bt(String(i+1),i+1,'')).join('');
   $('llevar').innerHTML='<button class="llevar" id="aLlevar">Para llevar</button>'+Object.keys(B).filter(k=>hay(k)&&!(+k>=1&&+k<=MESAS)).map(k=>bt(k,titulo(B[k]),'llevar')).join('');
   $('aLlevar').onclick=()=>pedirNombre('llevar');
 }
-$('pMesas').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)abrir(b.dataset.m);});
+$('pMesas').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const p=B[b.dataset.m];if(p&&viejo(p)&&p.ap)decidir(b.dataset.m);else abrir(b.dataset.m);});
+let cualV='';
+function decidir(k){
+  const p=B[k];cualV=k;$('vTit').textContent=titulo(p)+', '+deDia(p);$('vTxt').innerHTML='Se quedó sin enviar:<br>'+Object.values(p.L).map(l=>l.qty+' '+bonito(l.nombre)).join('<br>')+(p.env?'<br><br><b>Ese día sí se intentó enviar y pudo haber llegado. Pregunta en caja antes de mandarlo.</b>':'');
+  $('viejo').inert=false;$('viejo').classList.add('ver');
+}
+const cerrarViejo=()=>{$('viejo').classList.remove('ver');$('viejo').inert=true;};
+$('vCerrar').onclick=cerrarViejo;$('viejo').onclick=e=>{if(e.target===$('viejo'))cerrarViejo();};
+$('vBorrar').onclick=()=>{delete B[cualV];guardar();cerrarViejo();pMesas();};
+$('vMandar').onclick=()=>{const p=B[cualV];Object.assign(p,{dia:dia(),ap:0,id:null,env:null});guardar();cerrarViejo();abrir(cualV);};
 function abrir(k,o){
-  cual=k;P=B[k]=B[k]||{mesa:k,canal:'local',codigo:'',L:{},n:0,per:[{id:'p1',nombre:'Persona 1'}],act:'p1',H:[],nota:'',id:null,...o};
+  apartar();cual=k;P=B[k]=B[k]||{dia:dia(),mesa:k,canal:'local',codigo:'',L:{},n:0,per:[{id:'p1',nombre:'Persona 1'}],act:'p1',H:[],nota:'',id:null,...o};
   precios();$('suma')._n=undefined;conMesa(k,()=>ir('menu'));
 }
 let modo='';
@@ -300,6 +319,7 @@ $('personas').onclick=e=>{
 };
 $('lista').onclick=e=>{const b=e.target.closest('[data-i]');if(b)poner(b.dataset.i,+b.dataset.o);};
 function poner(id,k){
+  if(viejo(P)){apartar();return;}
   const i=buscar(id),o=i&&opciones(i)[k];if(!o)return;
   if(i.off||o.off){toast(i.n+' está agotado',true);return;}
   let x=Object.keys(P.L).find(x=>P.L[x].id===id&&P.L[x].v===o.l&&P.L[x].per===P.act);
@@ -339,7 +359,7 @@ const soltar=()=>{for(const k in B)if(B[k]===P)delete B[k];guardar();};
 
 // Cada pedido nace con su propio id: si se reenvía, reemplaza al mismo y no se duplica
 $('enviar').onclick=async()=>{
-  if(ocupado)return;const b=$('enviar'),p=P;ocupado=true;b.disabled=true;b.textContent='Enviando';b.classList.add('va');$('pedido').inert=true;
+  if(ocupado)return;if(viejo(P)){apartar();return;}const b=$('enviar'),p=P;ocupado=true;b.disabled=true;b.textContent='Enviando';b.classList.add('va');$('pedido').inert=true;
   const fin=()=>{ocupado=false;b.disabled=false;b.textContent='Enviar a caja';b.classList.remove('va');$('pedido').inert=false;};
   try{
     await Promise.race([refrescar(),new Promise(r=>setTimeout(r,2500))]);
@@ -375,7 +395,7 @@ for(const h of document.querySelectorAll('.hoj')){
   const c=h.querySelector('.hcab'),o=h.firstElementChild;let y0=null,t0,d=0;
   c.onpointerdown=e=>{if(y0!==null||ocupado||e.target.closest('button'))return;y0=e.clientY;t0=e.timeStamp;d=0;c.setPointerCapture(e.pointerId);h.classList.add('jala');};
   c.onpointermove=e=>{if(y0===null)return;d=e.clientY-y0;o.style.transform=`translateY(${d>0?d:d/6}px)`;};
-  const suelta=e=>{if(y0===null)return;y0=null;h.classList.remove('jala');o.style.transform='';if(e.type==='pointerup'&&(d>120||(d>12&&d/(e.timeStamp-t0)>.35)))h.id==='pedido'?volver(1):cerrarNombre();};
+  const suelta=e=>{if(y0===null)return;y0=null;h.classList.remove('jala');o.style.transform='';if(e.type==='pointerup'&&(d>120||(d>12&&d/(e.timeStamp-t0)>.35)))h.id==='pedido'?volver(1):h.id==='viejo'?cerrarViejo():cerrarNombre();};
   c.onpointerup=c.onpointercancel=suelta;
 }
 
@@ -383,6 +403,7 @@ for(const h of document.querySelectorAll('.hoj')){
 async function refrescar(){
   if(!fb)return;let ok=true;try{await RM.leer(fb);}catch(e){ok=false;}
   document.querySelectorAll('.con').forEach(x=>x.hidden=ok);
+  if(!ocupado&&Object.values(B).some(p=>viejo(p)&&!p.ap)){apartar();if(pant==='mesas')pMesas();}
   if(ok){precios();if(pant!=='mesas')pintar();}
 }
 function elegirMesero(){
@@ -396,7 +417,7 @@ $('meserosGrid').onclick=e=>{
 };
 $('quien').onclick=elegirMesero;
 function arrancar(){$('setup').hidden=true;mostrar('mesas');refrescar();if(!reloj)reloj=setInterval(refrescar,15000);}
-$('nombre').inert=true;$('pedido').inert=true;
+$('nombre').inert=true;$('pedido').inert=true;$('viejo').inert=true;addEventListener('visibilitychange',()=>{if(!document.hidden&&mesero)refrescar();});
 try{if(window.DEMO)throw 0;history.replaceState({p:'mesas'},'');}catch(e){conHist=false;}
 if(fb&&mesero)arrancar();else{elegirMesero();if(fb)RM.leer(fb).then(()=>{if(!$('setup').hidden)elegirMesero();}).catch(()=>{});}
 </script>

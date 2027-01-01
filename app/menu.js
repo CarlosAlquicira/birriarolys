@@ -119,6 +119,8 @@ const RM = {
     const cola=JSON.parse(localStorage.getItem(PX+'rolys_cola')||'[]');
     movs.forEach(x=>cola.push([fecha,hora,x.quien||'',x.accion,x.canal||'',x.producto||'',String(x.antes??''),String(x.ahora??'')]));
     localStorage.setItem(PX+'rolys_cola',JSON.stringify(cola));
+    if(!cola.length&&!conMenu||this._sube) return !cola.length;
+    this._sube=true;
     const cuerpo={tipo:'admin', comandas:[], movimientos:cola};
     if(conMenu) cuerpo.menu=this.filasMenu();
     try{
@@ -127,6 +129,7 @@ const RM = {
       localStorage.setItem(PX+'rolys_cola',JSON.stringify(queda));
       return true;
     }catch(e){ return false; }
+    finally{ this._sube=false; }
   },
   filasMenu(){
     const f=[];
@@ -151,6 +154,8 @@ const RM = {
     return true;
   },
   vigentes(canal){ return Object.values(this.promos).filter(p=>this.vigente(p,canal)); },
+  // Cada renglón guarda las promociones que había cuando se pidió (pv). Sin ese dato, aplican las de la comanda.
+  toca(p,i){ return this.incluye(p,i.pid) && (i.pv===undefined || i.pv.includes(','+p.id+',')); },
   incluye(p,pid){ return !!pid && (p.todo || (p.ids||[]).includes(pid)); },
   porPieza(p,precio){
     if(p.tipo==='pct') return precio*p.valor/100;
@@ -167,7 +172,7 @@ const RM = {
     promos=promos||[];
     const d=items.map(i=>{
       let mejor={desc:0,p:null};
-      for(const p of promos) if(p.tipo!=='nxm'&&this.incluye(p,i.pid)){
+      for(const p of promos) if(p.tipo!=='nxm'&&this.toca(p,i)){
         const x=r2(this.porPieza(p,i.precio)*i.qty);
         if(x>mejor.desc) mejor={desc:x,p};
       }
@@ -175,7 +180,7 @@ const RM = {
     });
     const tomado=new Set();
     for(const p of promos.filter(p=>p.tipo==='nxm')){
-      const idx=items.map((i,k)=>k).filter(k=>this.incluye(p,items[k].pid)&&!tomado.has(k));
+      const idx=items.map((i,k)=>k).filter(k=>this.toca(p,items[k])&&!tomado.has(k));
       const pz=[]; idx.forEach(k=>{for(let q=0;q<items[k].qty;q++)pz.push(k);});
       pz.sort((a,b)=>items[b].precio-items[a].precio);
       const desc={}; let total=0;

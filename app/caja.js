@@ -4,14 +4,15 @@ const Caja=(()=>{
 let filtro='todas',ultima='',editar='',firma='',poleo=null,vistas=new Set(JSON.parse(S.get('vistas')||S.get('seen_keys')||'[]')),primera=true,aviso=null,sinPapel=new Set(JSON.parse(S.get('sinpapel')||'[]'));const saliendo=new Set();
 const v=$('v-caja'), esUE=c=>c.canal==='ubereats';
 const nombre=c=>esUE(c)?'Uber '+(c.codigoUE||''):/^\d+$/.test(String(c.mesa))?'Mesa '+c.mesa:String(c.mesa||'Sin mesa');
-const quien=c=>[esUE(c)?c.cliente||'Uber Eats':c.mesero,c.hora].filter(Boolean).join(', ');
+const quien=c=>[esUE(c)?c.cliente||'Uber Eats':c.mesero,esHoy(c)?'':diaDe(c.fecha,true),c.hora].filter(Boolean).join(', ');
 function estado(c){
   if(c.cobro)return['Cobrada','ok'];
   if(esUE(c))return c.revisar?['Revisar','nueva']:['Entregada','ok']; // Uber se captura cuando ya se entregó
   return c.estado==='pendiente'?['Nueva','nueva']:['Por cobrar','cobrar'];
 }
 const [cdaDe,masDe]=[t=>comandas[t.split('|')[0]],t=>((cdaDe(t)||{}).cocina||{})[t.split('|')[1]]];
-const hay=t=>cdaDe(t)&&(!t.includes('|')||masDe(t)),faltaPapel=()=>[...sinPapel].filter(t=>hay(t)&&!saliendo.has(t));
+const hay=t=>cdaDe(t)&&(!t.includes('|')||masDe(t)),faltaPapel=()=>[...sinPapel].filter(t=>hay(t)&&!saliendo.has(t)&&(esHoy(cdaDe(t))||!cdaDe(t).cobro));
+const orden=f=>String(f).split('/').reverse().join(''),viejos=()=>[...new Set(Object.values(comandas).filter(c=>!esHoy(c)).map(c=>c.fecha))].sort((a,b)=>orden(a)<orden(b)?-1:1);
 const abierta=c=>!esUE(c)&&!c.cobro;
 const lista=()=>Object.entries(comandas).sort(([,a],[,b])=>(b.timestamp||0)-(a.timestamp||0));
 const suma=(L,f)=>RM.r2(L.reduce((s,c)=>s+(parseFloat(f(c))||0),0));
@@ -23,20 +24,21 @@ function elegida(){
   const L=lista();return ultima=(L.find(([,c])=>abierta(c))||L[0]||[''])[0];
 }
 function pintar(){
-  const todas=Object.values(comandas),ue=todas.filter(esUE),lo=todas.filter(c=>!esUE(c)),k=elegida();
+  const todas=Object.values(comandas),hoy=todas.filter(esHoy),ue=hoy.filter(esUE),lo=hoy.filter(c=>!esUE(c)),k=elegida();
   const L=lista().filter(([,c])=>filtro==='todas'||(filtro==='abiertas')===abierta(c)),n=todas.filter(abierta).length;
   v.className=App.arg&&k?'con-detalle':'';
-  v.innerHTML=`<header class="tit"><h1>Caja</h1><p>${todas.length?`Hoy van <b>${pesos(suma(todas,c=>c.total))}</b> en <b>${todas.length} comanda${todas.length>1?'s':''}</b>. Local ${pesos(suma(lo,c=>c.total))}, Uber ${pesos(suma(ue,c=>c.total))}.`:'Las comandas de mesero llegan solas.'}</p>
+  v.innerHTML=`<header class="tit"><h1>Caja</h1><p>${hoy.length?`Hoy van <b>${pesos(suma(hoy,c=>c.total))}</b> en <b>${hoy.length} comanda${hoy.length>1?'s':''}</b>. Local ${pesos(suma(lo,c=>c.total))}, Uber ${pesos(suma(ue,c=>c.total))}.`:'Las comandas de mesero llegan solas.'}</p>
   <button class="btn" data-a="uber">Registrar Uber</button><button class="btn negro" data-a="corte">${App.esCaja?'Hacer corte':'Ver corte'}</button></header>
-  ${TicketUber.banner()}${faltaPapel().length?`<div class="aviso" role="alert"><span>No salió en papel: ${faltaPapel().map(t=>esc(nombre(cdaDe(t)))+(t.includes('|')?' (lo agregado)':'')).join(', ')}</span><button class="btn" data-a="papel">Imprimir</button><button class="btn liso" data-a="papelNo">Ya no hace falta</button></div>`:''}${aviso&&comandas[aviso]?`<div class="aviso" role="status"><span>Nueva: ${esc(nombre(comandas[aviso]))}, ${pesos(comandas[aviso].total)}</span><button class="btn" data-a="ver">Ver</button></div>`:''}
+  ${viejos().map(f=>{const L=todas.filter(c=>c.fecha===f);return`<div class="aviso" role="alert"><span>Falta cerrar el ${esc(diaDe(f))}: ${L.length} comanda${L.length>1?'s':''}, ${pesos(suma(L,c=>c.total))}</span><button class="btn" data-a="corte" data-dia="${esc(f)}">${App.esCaja?'Cerrar ese día':'Ver corte'}</button></div>`;}).join('')}${TicketUber.banner()}${faltaPapel().length?`<div class="aviso" role="alert"><span>No salió en papel: ${faltaPapel().map(t=>esc(nombre(cdaDe(t)))+(t.includes('|')?' (lo agregado)':'')).join(', ')}</span><button class="btn" data-a="papel">Imprimir</button><button class="btn liso" data-a="papelNo">Ya no hace falta</button></div>`:''}${aviso&&comandas[aviso]?`<div class="aviso" role="status"><span>Nueva: ${esc(nombre(comandas[aviso]))}, ${pesos(comandas[aviso].total)}</span><button class="btn" data-a="ver">Ver</button></div>`:''}
   ${todas.length?`<div class="chips filtros">${[['todas','Todas'],['abiertas','Pendientes ('+n+')'],['cerradas','Cerradas']].map(([f,t])=>`<button class="chip" data-f="${f}" aria-pressed="${f===filtro}">${t}</button>`).join('')}</div>`:''}
   <div class="${todas.length?'dos':''} ${App.arg&&k?'abre':''}"><div class="lista">${L.map(([id,c])=>{const[t,cl]=estado(c);return`<a class="cmd ${cl==='nueva'?'nueva':''}" href="#caja/${esc(encodeURIComponent(id))}" ${id===k?'aria-current="true"':''}><span class="m"><b>${esc(nombre(c))}</b><span>${esc(quien(c))}</span></span><span class="d"><b>${pesos(c.total)}</b><span class="eti ${cl}">${t}</span></span></a>`;}).join('')||`<div class="tarj vacio">${todas.length?'No hay comandas aquí.':'Todavía no hay comandas.'+(PRUEBA?'<br>Para probar, carga unas de ejemplo.<br><br><button class="btn" data-a="ejemplo">Cargar comandas de ejemplo</button>':'')}</div>`}</div>${k?detalle(k):''}</div>`;
 }
 function detalle(k){
-  const c=comandas[k],ed=editar===k&&!c.cobro,G=grupo(k),gt=suma(G,x=>comandas[x].total),dv=c.cobro&&c.cobro.division;
+  const c=comandas[k],ed=editar===k&&!c.cobro,G=grupo(k),gt=suma(G,x=>comandas[x].total),ot=c.cobro||esUE(c)?[]:Object.values(comandas).filter(x=>abierta(x)&&misma(x,c,true)),dv=c.cobro&&c.cobro.division;
   return`<section class="det" aria-label="Detalle"><div class="cab"><a class="volver" href="#caja" aria-label="Ver todas las comandas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h2>${esc(nombre(c))}</h2><span>${esc(quien(c))}</span></div><div class="cue">
   ${personas(c).map((p,pi,A)=>`${A.length>1&&p.nombre?`<p class="per">${esc(p.nombre)}</p>`:''}${(p.items||[]).map((i,ii)=>`<div class="it">${ed?`<span class="mm"><button data-q="-1" data-pi="${pi}" data-ii="${ii}" aria-label="Quitar uno de ${esc(i.nombre)}">−</button><b>${esc(i.qty)}</b><button data-q="1" data-pi="${pi}" data-ii="${ii}" aria-label="Agregar uno de ${esc(i.nombre)}">+</button></span>`:`<b>${esc(i.qty)}</b>`}<span class="n">${esc(i.nombre)}${i.comentario?`<small>${esc(i.comentario)}</small>`:''}</span><b>${pesos(i.subtotal)}</b></div>`).join('')}`).join('')}
   ${c.nota?`<p class="nota">${esc(c.nota)}</p>`:''}
+  ${ot.map(x=>`<p class="nota">${esc(nombre(x))} también quedó sin cobrar el ${esc(diaDe(x.fecha||fechaTxt()))}: ${pesos(x.total)}. Se cobra aparte.</p>`).join('')}
   ${c.revisar?`<p class="nota">Revisa este pedido: ${esc(c.revisar)}.</p><button class="btn" style="width:100%;margin-top:8px" data-a="revisado">Ya lo revisé</button>`:''}
   <div class="tot"><span>${c.ticketUber?'Lo que deposita Uber':'Total'}</span><span class="anton">${pesos(c.total)}</span></div>${c.ticketUber?`<p class="gris">El cliente pagó ${pesos(c.ticketUber)} en Uber.</p>`:''}
   ${c.cobro?`<p class="nota" style="background:#DDF0E3;margin:0 0 4px">Cobrada con ${esc(conQue(c.cobro.metodo))} a las ${esc(c.cobro.hora)}: ${pesos(c.cobro.totalCobrado)}${c.cobro.propina?', con '+pesos(c.cobro.propina)+' de propina':''}${G.length>1?'. Se cobró junto con '+(G.length-1)+' comanda'+(G.length>2?'s':'')+' más de la mesa, '+pesos(suma(G,x=>comandas[x].cobro.totalCobrado))+' en total':''}${dv?'<small style="display:block;font-weight:500">Dividida: '+dv.partes.map(p=>esc(p.n)+' '+pesos(p.total)+' '+esc(p.metodo)).join(', ')+'</small>':''}</p><button class="btn" style="width:100%" data-a="cobrar">Corregir cobro</button>`:esUE(c)?'':`${G.length>1?`<p class="gris" style="margin:0 0 8px">La mesa tiene ${G.length} comandas sin cobrar.</p>`:''}<button class="btn rojo grande" data-a="cobrar">${G.length>1?'Cobrar toda la mesa':'Cobrar'} ${pesos(gt)}</button>`}
@@ -44,7 +46,8 @@ function detalle(k){
   <div class="acc">${c.cobro||esUE(c)?'':'<button class="btn" data-a="dividir">Dividir cuenta</button>'}${c.cobro?'':`<button class="btn" data-a="agregar">Agregar</button><button class="btn ${ed?'negro':''}" data-a="editar">${ed?'Listo':'Editar'}</button>`}${App.esCaja?esUE(c)?'<button class="btn" data-a="imprimir">Imprimir</button>':'<button class="btn" data-a="imprimir">Imprimir cuenta</button><button class="btn" data-a="comanda">Imprimir comanda</button>':''}<button class="btn liso" data-a="cancelar">Cancelar</button></div></div></section>`;
 }
 // Trae la comanda como está ahora, por si otro equipo la movió
-async function fresca(k){const c=await App.json('/comandas/'+k);if(!c){delete comandas[k];pintar();throw new Error('Esa comanda ya no está en caja');}c.personas=personas(c).map(p=>({...p,items:Object.values(p.items||[]).filter(Boolean)}));comandas[k]=c;return c;}
+const libre=c=>{if(c.cierre&&Date.now()-c.cierre.ts<6e5)throw new Error('La caja está cerrando ese día. Intenta en unos minutos');};
+async function fresca(k){const c=await App.json('/comandas/'+k);if(!c){delete comandas[k];pintar();throw new Error('Esa comanda ya no está en caja');}libre(c);c.personas=personas(c).map(p=>({...p,items:Object.values(p.items||[]).filter(Boolean)}));comandas[k]=c;return c;}
 const items=c=>c.personas.flatMap(p=>p.items);
 async function guardarItems(k,c){c.personas=c.personas.filter(p=>p.items.length);c.total=RM.aplicar(items(c),c.promos||[]);await App.json('/comandas/'+k,{m:'PATCH',v:{personas:c.personas,total:c.total,promos:c.promos||[]}});comandas[k]=c;pintar();}
 const falla=(e,t='No se guardó. Revisa la conexión')=>toast(/HTTP|fetch|network|Load/i.test(e.message)?t:e.message,true);
@@ -60,7 +63,8 @@ async function aCocina(k){
   const N=nuevo[k];if(!N)return;clearTimeout(N.t);delete nuevo[k];
   const L=Object.values(N.I).filter(x=>x.qty>0).map(x=>({...x,subtotal:RM.r2(x.qty*x.precio)}));if(!L.length||!comandas[k])return;
   const id='n'+Date.now();
-  try{await App.json('/comandas/'+k+'/cocina/'+id,{m:'PUT',v:{hora:horaTxt(),items:L}});if(comandas[k])(comandas[k].cocina=comandas[k].cocina||{})[id]={hora:horaTxt(),items:L};setTimeout(poll);}
+  try{if(!await App.json('/comandas/'+k+'/timestamp')){toast('Esa comanda ya se cerró. Lo último no se mandó a cocina',true);return;}
+    await App.json('/comandas/'+k+'/cocina/'+id,{m:'PUT',v:{hora:horaTxt(),items:L}});if(comandas[k])(comandas[k].cocina=comandas[k].cocina||{})[id]={hora:horaTxt(),items:L};setTimeout(poll);}
   catch(e){const M=nuevo[k]=nuevo[k]||{I:{}};L.forEach(x=>{const y=M.I[x.nombre];if(y)y.qty+=x.qty;else M.I[x.nombre]=x;});clearTimeout(M.t);M.t=setTimeout(()=>aCocina(k),5000);}
 }
 const cantidad=intenta(async(k,pi,ii,d)=>{
@@ -78,19 +82,24 @@ const cancelar=intenta(async k=>{
   if(App.arg)location.hash='#caja';else pintar();toast('Comanda cancelada');
 });
 // ── Agregar productos ──
+// Lo ya pedido conserva sus promociones; lo nuevo lleva las que estén vigentes ahora
+function promosDe(c){
+  const P=Object.values(c.promos||{}),L=P=>','+P.map(p=>p.id).join(',')+',',V=RM.vigentes(esUE(c)?'uber':'local');
+  items(c).forEach(i=>{if(i.pv===undefined)i.pv=L(P);});c.promos=[...P,...V.filter(v=>!P.some(p=>p.id===v.id))];return L(V);
+}
 const opciones=canal=>RM.menu[canal].map(c=>({cat:c.cat,L:c.items.flatMap(i=>i.v?i.v.map(x=>({pid:i.id,n:i.n+' '+x.l,p:x.p,off:i.off||x.off})):i.sabores?i.sabores.map(s=>({pid:i.id,n:i.n+' '+s,p:i.p,off:i.off})):[{pid:i.id,n:i.n,p:i.p,off:i.off}])}));
 function agregar(k){
   const O=opciones(esUE(comandas[k])?'uber':'local');
   abrirDlg('Agregar a '+nombre(comandas[k]),O.map((c,a)=>`<p class="leg">${esc(c.cat)}</p><div class="grid2">${c.L.map((x,b)=>`<button class="prod" data-x="${a}|${b}" ${x.off?'disabled':''}>${esc(x.n)}<b>${x.off?'Agotado':pesos(x.p)}</b></button>`).join('')}</div>`).join('')+`<div class="listo"><button class="btn negro" id="dlgL">${esUE(comandas[k])?'Listo':'Listo, mandar a cocina'}</button></div>`);
   $('dlgC').onclick=intenta(async e=>{const b=e.target.closest('[data-x]');if(!b)return;const[a,j]=b.dataset.x.split('|'),x=O[a].L[j],c=await fresca(k);if(c.cobro)throw new Error('Ya está cobrada');
     let p=c.personas.find(p=>p.nombre==='Agregado en caja');if(!p){p={nombre:'Agregado en caja',items:[]};c.personas.push(p);}
-    const y=p.items.find(i=>i.nombre===x.n&&i.precio===x.p);if(y)y.qty++;else p.items.push({pid:x.pid,nombre:x.n,qty:1,precio:x.p,com:''});
-    if(!c.promos)c.promos=RM.vigentes(esUE(c)?'uber':'local');await guardarItems(k,c);apuntar(k,{nombre:x.n,precio:x.p},1,20000);toast('Agregado: '+x.n);});
+    const pv=promosDe(c),y=p.items.find(i=>i.nombre===x.n&&i.precio===x.p&&i.pv===pv);if(y)y.qty++;else p.items.push({pid:x.pid,nombre:x.n,qty:1,precio:x.p,com:'',pv});
+    await guardarItems(k,c);apuntar(k,{nombre:x.n,precio:x.p},1,20000);toast('Agregado: '+x.n);});
   $('dlg').addEventListener('close',()=>aCocina(k),{once:true});$('dlgL').onclick=cerrarDlg;
 }
 // ── Cobro ──
 // Lo que una mesa pidió en varias veces se cobra junto. Al corregir se abren las mismas comandas que se cobraron juntas.
-const misma=(a,b)=>!esUE(a)&&!esUE(b)&&nombre(a).toLowerCase()===nombre(b).toLowerCase();
+const misma=(a,b,otro)=>!esUE(a)&&!esUE(b)&&nombre(a).toLowerCase()===nombre(b).toLowerCase()&&((a.fecha||fechaTxt())!==(b.fecha||fechaTxt()))===!!otro;
 function grupo(k,D=comandas){
   const c=D[k];if(!c)return[];if(esUE(c))return[k];
   const L=Object.keys(D).filter(x=>c.cobro?c.cobro.grupo&&D[x].cobro&&D[x].cobro.grupo===c.cobro.grupo:!D[x].cobro&&misma(D[x],c));
@@ -105,7 +114,7 @@ function repartir(total,pesosDe){
 async function cobrar(k,o={}){
   const corrige=!!(comandas[k]||{}).cobro;let K,D={};
   try{const T=await App.json('/comandas')||{};if(!T[k]){delete comandas[k];pintar();throw new Error('Esa comanda ya no está en caja');}
-    if(T[k].cobro&&!corrige){comandas[k]=T[k];pintar();throw new Error('Ya estaba cobrada');}
+    libre(T[k]);if(T[k].cobro&&!corrige){comandas[k]=T[k];pintar();throw new Error('Ya estaba cobrada');}
     K=o.solo?[k]:grupo(k,T);K.forEach(x=>D[x]=comandas[x]=T[x]);
   }catch(e){falla(e,'No se pudo abrir el cobro. Revisa la conexión');return;}
   const C=K.map(x=>D[x]),base=suma(C,c=>c.total),an=corrige?C.map(c=>c.cobro):[],prAn=corrige?suma(C,c=>c.cobro.propina):0,div0=(an[0]||{}).division;
@@ -161,7 +170,7 @@ async function cobrar(k,o={}){
     try{
       const T=await App.json('/comandas')||{},H=o.solo?[k]:grupo(k,T);
       const cierra=m=>{comandas=T;cerrarDlg();pintar();throw new Error(m);};
-      if(K.some(y=>!T[y]))cierra('Esa comanda ya no está en caja');if(!corrige&&K.some(y=>T[y].cobro))cierra('Otro equipo ya la cobró');
+      if(K.some(y=>!T[y]))cierra('Esa comanda ya no está en caja');K.forEach(y=>libre(T[y]));if(!corrige&&K.some(y=>T[y].cobro))cierra('Otro equipo ya la cobró');
       if(H.join()!==K.join()||K.some(y=>T[y].total!==D[y].total))cierra('La cuenta cambió. Vuelve a abrir el cobro');
       // Cada comanda guarda su parte, para que el corte y el Sheet sumen igual que siempre. Primero se llena con el efectivo.
       let ef=L?suma(L.filter(y=>y.metodo==='efectivo'),y=>y.total):met==='efectivo'?t:0;const pr=repartir(x.p,C.map(c=>c.total)),g=K.length>1?K[0]+'-'+Date.now():null,hora=horaTxt(),v={};
@@ -187,7 +196,8 @@ function cuentaDe(C,L,pr,iguales){
 function uber(){
   const O=opciones('uber'),car={};
   abrirDlg('Registrar Uber',`<div class="par"><label>Cliente<input class="campo" id="uCl"></label><label>Código<input class="campo" id="uCo" autocapitalize="characters"></label></div>
-  <div class="par"><label>Hora<input class="campo" id="uHo" value="${esc(horaTxt())}"></label><label>Foto del ticket<button type="button" class="btn" id="uFo">Leer foto</button></label></div>
+  <div class="par"><label>Día<input class="campo" type="date" id="uDi" max="${orden(fechaTxt()).replace(/(....)(..)(..)/,'$1-$2-$3')}" value="${orden(fechaTxt()).replace(/(....)(..)(..)/,'$1-$2-$3')}"></label><label>Hora<input class="campo" id="uHo" value="${esc(horaTxt())}"></label></div>
+  <div class="par"><label>Foto del ticket<button type="button" class="btn" id="uFo">Leer foto</button></label></div>
   <div class="par"><label>Ticket en PDF<button type="button" class="btn" id="uPd">Registrar PDF</button></label>${App.esCaja?`<label>${TicketUber.estado==='bien'?'Leyendo '+esc(TicketUber.carpeta):'Registro automático'}<button type="button" class="btn" id="uCa">${TicketUber.estado==='bien'?'Cambiar carpeta':'Elegir carpeta'}</button></label>`:''}</div><input type="file" id="uPi" accept="application/pdf,.pdf" multiple hidden>
   <input type="file" id="uFi" accept="image/*" hidden><p class="nota" id="uSt" role="status" style="white-space:pre-line;margin:0" hidden></p><div id="uMe"></div>
   <div class="tot" style="padding:4px 0"><span>Lo que deposita Uber</span><span class="anton" id="uTo"></span></div><button class="btn rojo grande" id="uOk">Registrar pedido</button>`);
@@ -200,9 +210,10 @@ function uber(){
     try{if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.append(s);});
       const r=await Tesseract.recognize(f,'spa');if($('uSt')===st)parseUETicket(r.data.text);}catch(e){st.textContent='No se pudo leer la foto. Captura los datos a mano.';}};
   $('uOk').onclick=intenta(async()=>{const L=lineas();if(!L.length)throw new Error('Marca los productos primero');
-    const co=limpio($('uCo').value).toUpperCase();if(co&&Object.values(comandas).some(c=>esUE(c)&&String(c.codigoUE).toUpperCase()===co)&&!confirm('El pedido '+co+' ya está registrado. ¿Registrarlo otra vez?'))return;
+    const di=$('uDi').value;if(!/^\d{4}-\d\d-\d\d$/.test(di)||di>$('uDi').max)throw new Error('Revisa el día');const fe=di.split('-').reverse().join('/');
+    const co=limpio($('uCo').value).toUpperCase();if(co&&Object.values(comandas).some(c=>esUE(c)&&String(c.codigoUE).toUpperCase()===co&&(c.fecha||fechaTxt())===fe)&&!confirm('El pedido '+co+' ya está registrado. ¿Registrarlo otra vez?'))return;
     const promos=RM.vigentes('uber'),total=RM.aplicar(L,promos),cl=limpio($('uCl').value)||'Cliente UE';$('uOk').disabled=true;
-    try{await App.json('/comandas',{m:'POST',v:{mesa:'Uber Eats',mesero:'UberEats',cliente:cl,codigoUE:limpio($('uCo').value)||'UE'+String(Date.now()).slice(-4),canal:'ubereats',hora:limpio($('uHo').value)||horaTxt(),fecha:fechaTxt(),timestamp:Date.now(),total,nota:'',promos,personas:[{nombre:cl,items:L}],estado:'entregado'}});cerrarDlg();toast('Pedido de Uber registrado');setTimeout(poll);}
+    try{const nv={mesa:'Uber Eats',mesero:'UberEats',cliente:cl,codigoUE:limpio($('uCo').value)||'UE'+String(Date.now()).slice(-4),canal:'ubereats',hora:limpio($('uHo').value)||horaTxt(),fecha:fe,timestamp:fe===fechaTxt()?Date.now():+new Date(di+'T12:00'),total,nota:'',promos,personas:[{nombre:cl,items:L}],estado:'entregado'};await App.json('/comandas',{m:'POST',v:nv});TicketUber.capturado(nv);cerrarDlg();toast('Pedido de Uber registrado'+(fe===fechaTxt()?'':' en el '+diaDe(fe,true)));setTimeout(poll);}
     finally{if($('uOk'))$('uOk').disabled=false;}});
 }
 window.showUEForm=(cl,co,it,tot,h)=>{if(!$('uCl'))return;$('uCl').value=cl;$('uCo').value=co;$('uHo').value=h;$('uSt').hidden=false;$('uSt').textContent=it?'El ticket dice:\n'+it+(tot?'\nTotal: $'+tot:'')+'\nMarca los productos abajo.':'No se leyeron los productos. Márcalos abajo.';};
@@ -216,31 +227,72 @@ async function imprimir(R,auto){
   w.document.write(TK.html(R,'Ticket'));w.document.close();return true;
 }
 // ── Corte ──
-function corte(){
-  const T=Object.values(comandas),ue=T.filter(esUE),lo=T.filter(c=>!esUE(c)),co=lo.filter(c=>c.cobro),ef=co.filter(c=>enMetodo(c,'efectivo')),ta=co.filter(c=>enMetodo(c,'tarjeta')),f=c=>c.cobro.totalCobrado,falta=lo.filter(c=>!c.cobro),tot=suma(T,c=>c.total);
+function corte(dia){
+  const V=viejos();dia=dia||V[0]||fechaTxt();const D=[...V,...(Object.values(comandas).some(esHoy)||!V.length?[fechaTxt()]:[])];
+  const T=Object.values(comandas).filter(c=>(c.fecha||fechaTxt())===dia),ue=T.filter(esUE),lo=T.filter(c=>!esUE(c)),co=lo.filter(c=>c.cobro),ef=co.filter(c=>enMetodo(c,'efectivo')),ta=co.filter(c=>enMetodo(c,'tarjeta')),f=c=>c.cobro.totalCobrado,falta=lo.filter(c=>!c.cobro),tot=suma(T,c=>c.total);
   const r=(a,b,t)=>`<div class="sum ${t?'t':''}"><span>${a}</span><b>${b}</b></div>`,n=(x,u)=>x+' '+u+(x===1?'':'s');
   const productos=L=>{const P={};L.forEach(c=>personas(c).forEach(p=>(p.items||[]).forEach(i=>{const x=P[i.nombre]=P[i.nombre]||{q:0,t:0};x.q+=i.qty||1;x.t+=+i.subtotal||0;})));return Object.entries(P).sort((a,b)=>b[1].q-a[1].q||b[1].t-a[1].t);};
-  const canal=(t,L,u,sub,filas)=>{const v=suma(L,c=>c.total),P=productos(L);return`<section class="cor"><h3>${t}</h3><p class="anton">${pesos(v)}</p><p class="gris">${L.length?`${sub}, ${Math.round(tot?v/tot*100:0)}% del día`:'Sin ventas hoy'}</p>${L.length?`<div>${r(u[0].toUpperCase()+u.slice(1)+'s',L.length)}${r('Promedio por '+u,pesos(RM.r2(v/L.length)))}${r('Más vendido',P[0]?P[0][1].q+' × '+esc(P[0][0]):'')}${filas}</div><details><summary>Productos vendidos</summary>${P.map(([k,x])=>r(x.q+' × '+esc(k),pesos(x.t))).join('')}</details>`:''}</section>`;};
-  abrirDlg('Corte del día',`<p class="gris">${esc(new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}))}</p>${falta.length?`<p class="nota" style="margin:0">Faltan por cobrar: ${falta.map(c=>esc(nombre(c))+' '+pesos(c.total)).join(', ')}</p>`:''}
+  const canal=(t,L,u,sub,filas)=>{const v=suma(L,c=>c.total),P=productos(L);return`<section class="cor"><h3>${t}</h3><p class="anton">${pesos(v)}</p><p class="gris">${L.length?`${sub}, ${Math.round(tot?v/tot*100:0)}% del día`:'Sin ventas'}</p>${L.length?`<div>${r(u[0].toUpperCase()+u.slice(1)+'s',L.length)}${r('Promedio por '+u,pesos(RM.r2(v/L.length)))}${r('Más vendido',P[0]?P[0][1].q+' × '+esc(P[0][0]):'')}${filas}</div><details><summary>Productos vendidos</summary>${P.map(([k,x])=>r(x.q+' × '+esc(k),pesos(x.t))).join('')}</details>`:''}</section>`;};
+  abrirDlg('Corte del día',`<p class="gris">${esc(diaDe(dia))}</p>${D.length>1?`<div class="chips" id="kD" role="group" aria-label="Día">${D.map(f=>`<button class="chip" data-dia="${esc(f)}" aria-pressed="${f===dia}">${esc(f===fechaTxt()?'Hoy':diaDe(f,true))}</button>`).join('')}</div>`:''}${falta.length?`<p class="nota" style="margin:0">Faltan por cobrar: ${falta.map(c=>esc(nombre(c))+' '+pesos(c.total)).join(', ')}</p>`:''}
   <div class="cors">${canal('Local',lo,'comanda','Venta sin propinas',r('Efectivo, '+ef.length,pesos(suma(ef,c=>enMetodo(c,'efectivo'))))+r('Tarjeta, '+ta.length,pesos(suma(ta,c=>enMetodo(c,'tarjeta'))))+r('Propinas incluidas',pesos(suma(co,c=>c.cobro.propina)))+(falta.length?r('Por cobrar, '+falta.length,pesos(suma(falta,c=>c.total))):'')+r('Cobrado en local',pesos(suma(co,f)),1))}${canal('Uber',ue,'pedido','Lo que deposita','')}</div>
   <div>${r('Total vendido, '+n(T.length,'venta'),pesos(tot),1)}${r('Total cobrado con Uber',pesos(suma(co,f)+suma(ue,c=>c.total)))}</div>
   ${App.esCaja?'<button class="btn" id="kI">Imprimir corte</button><button class="btn rojo grande" id="kC">Guardar y cerrar el día</button>':'<p class="gris">El día se cierra desde la compu de la caja.</p>'}<a class="btn" href="#inventario/contar">Contar inventario</a>`);
-  if(App.esCaja){$('kI').onclick=()=>imprimir(buildCorteTicket());$('kC').onclick=intenta(cerrarDia);}
+  if($('kD'))$('kD').onclick=e=>{const b=e.target.closest('button');if(b)corte(b.dataset.dia);};
+  if(App.esCaja){$('kI').onclick=()=>imprimir(buildCorteTicket(dia));$('kC').onclick=()=>cerrarDia(dia);}
 }
-async function cerrarDia(){
-  if(!App.esCaja)return;const dia=await App.json('/comandas')||{},K=Object.keys(dia);if(!K.length)throw new Error('No hay comandas para guardar');
-  const falta=K.filter(k=>!esUE(dia[k])&&!dia[k].cobro);
-  if(!confirm((falta.length?'Ojo: faltan '+falta.length+' por cobrar ('+falta.map(k=>nombre(dia[k])+' $'+dia[k].total).join(', ')+').\n\n':'')+'Cerrar el día con '+K.length+' comandas? '+(PRUEBA?'En la prueba no se guarda en Sheets, solo se limpia.':'Se guardan en Google Sheets y se limpia la caja.')))return;
-  const b=$('kC');b.disabled=true;b.textContent='Guardando';
+// El día se quita de la caja solo cuando el Sheet contesta que guardó todas las ventas
+let cerrando=false;
+const lista0=k=>JSON.parse(S.get(k)||'[]'),quita=async K=>{await App.json('/comandas',{m:'PATCH',v:Object.fromEntries(K.map(k=>[k,null]))});S.del('enviadas');};
+// En una cuenta con efectivo y tarjeta, el Sheet recibe cuánto fue con tarjeta
+const paraSheet=({cierre,...c})=>c.cobro&&c.cobro.metodo==='mixto'?{...c,cobro:{...c.cobro,metodo:'mixto, tarjeta '+(+c.cobro.tarjeta||0).toFixed(2)}}:c;
+// true: ya están todas, false: no está ninguna, undefined: no se pudo saber
+async function estanEnSheet(L){
   try{
-    if(!PRUEBA){
-      try{const r=JSON.parse(S.get('respaldos')||'[]');r.push({cuando:new Date().toISOString(),comandas:dia});S.set('respaldos',JSON.stringify(r.slice(-15)));}catch(e){}
-      const ya=new Set(JSON.parse(S.get('enviadas')||'[]')),N=K.filter(k=>!ya.has(k));
-      if(N.length){await fetch(RM.SHEETS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({comandas:N.map(k=>dia[k])})});N.forEach(k=>ya.add(k));S.set('enviadas',JSON.stringify([...ya]));}
+    const r=await fetch(RM.SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({tipo:'panel',solo:'ventas',clave:App.clave}),signal:AbortSignal.timeout(60000)}),d=await r.json();if(!d.ok||!d.ventas)return;
+    const n=s=>{let t=String(s??'').replace(/[^\d,.\-]/g,'');if(t.includes(',')||/\.\d{3}$/.test(t))t=t.replace(/\./g,'');return Math.round((Number(t.replace(',','.'))||0)*100);},M={},ll=(f,h,t)=>[f,String(h).replace(/\s/g,''),t].join('|');
+    d.ventas.forEach(r=>{const k=ll(r[0],r[1],n(r[7]));M[k]=(M[k]||0)+1;});
+    const hay=L.filter(c=>{const k=ll(c.fecha,c.hora,Math.round(c.total*100));return M[k]>0&&M[k]--;}).length;return hay===L.length?true:hay?undefined:false;
+  }catch(e){}
+}
+function preguntaSheet(dia,n){
+  abrirDlg('Falta confirmar el cierre',`<p>La vez pasada el Sheet no contestó si guardó ${n===1?'la venta':'las '+n+' ventas'} del ${esc(diaDe(dia))}.</p><p>Abre el Google Sheet, pestaña Ventas, y revisa los últimos renglones. Así no se guardan dos veces.</p><button class="btn" id="kSi">Ya están en el Sheet</button><button class="btn" id="kNo">No están, mandarlas</button>`);
+  $('kSi').onclick=()=>cerrarDia(dia,true);$('kNo').onclick=()=>cerrarDia(dia,false);
+}
+async function cerrarDia(dia,ya){
+  if(!App.esCaja||cerrando)return;cerrando=true;const b=$('kC'),pon=(t,x)=>{if(b){b.disabled=x;b.textContent=t;}};let K=[],mio=false;
+  const lee=async()=>{const T=await App.json('/comandas')||{};return Object.fromEntries(Object.entries(T).filter(([,c])=>(c.fecha||fechaTxt())===dia));},sin=D=>JSON.stringify(Object.entries(D).map(([k,{cierre,...c}])=>[k,c]));
+  const suelta=()=>mio?App.json('/comandas',{m:'PATCH',v:Object.fromEntries(K.map(k=>[k+'/cierre',null]))}).catch(()=>{}):0;
+  try{
+    pon('Revisando',true);const D=await lee();K=Object.keys(D);if(!K.length)throw new Error('No hay comandas para guardar');
+    const env=new Set(lista0('enviadas')),dud=lista0('dudosas').filter(k=>D[k]&&!env.has(k));
+    if(dud.length){
+      if(ya===undefined&&App.dentro)ya=await estanEnSheet(dud.map(k=>D[k]));
+      if(ya===undefined){preguntaSheet(dia,dud.length);return;}
+      if(ya){dud.forEach(k=>env.add(k));S.set('enviadas',JSON.stringify([...env]));}S.del('dudosas');
     }
-    await App.json('/comandas',{m:'PATCH',v:Object.fromEntries(K.map(k=>[k,null]))});S.del('enviadas');K.forEach(k=>{delete comandas[k];vistas.delete(k);});S.set('vistas',JSON.stringify([...vistas]));
-    cerrarDlg();location.hash='#caja';pintar();toast(PRUEBA?'Día cerrado en la prueba. No se mandó a Sheets':'Día cerrado. Revisa Google Sheets');
-  }finally{if($('kC')){$('kC').disabled=false;$('kC').textContent='Guardar y cerrar el día';}}
+    const falta=K.filter(k=>!esUE(D[k])&&!D[k].cobro);
+    if(!confirm((falta.length?'Ojo: faltan '+falta.length+' por cobrar ('+falta.map(k=>nombre(D[k])+' $'+D[k].total).join(', ')+').\n\n':'')+'Cerrar el '+diaDe(dia)+' con '+K.length+' comandas? '+(PRUEBA?'En la prueba no se guarda en Sheets, solo se limpia.':'Se guardan en Google Sheets y se quitan de la caja.')))return;
+    pon('Guardando',true);
+    // Aparta las comandas para que nadie las cobre ni les agregue mientras se guardan, y confirma que nada cambió
+    let eq=S.get('equipo');if(!eq){eq=Math.random().toString(36).slice(2,8);S.set('equipo',eq);}
+    let E=await lee();if(Object.values(E).some(c=>c.cierre&&c.cierre.eq!==eq&&Date.now()-c.cierre.ts<6e5))throw new Error('Otra compu está cerrando este día');
+    mio=true;await App.json('/comandas',{m:'PATCH',v:Object.fromEntries(K.map(k=>[k+'/cierre',{eq,ts:Date.now()}]))});E=await lee();
+    if(Object.values(E).some(c=>c.cierre&&c.cierre.eq!==eq)){mio=false;throw new Error('Otra compu está cerrando este día');}
+    if(sin(E)!==sin(D)){await suelta();mio=false;Object.assign(comandas,E);corte(dia);throw new Error('Algo cambió mientras confirmabas. Revisa el corte y ciérralo otra vez');}
+    if(!PRUEBA){
+      try{const r=lista0('respaldos');r.push({cuando:new Date().toISOString(),comandas:D});S.set('respaldos',JSON.stringify(r.slice(-15)));}catch(e){}
+      const N=K.filter(k=>!env.has(k));
+      if(N.length){
+        S.set('dudosas',JSON.stringify(N));
+        try{const r=await fetch(RM.SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({comandas:N.map(k=>paraSheet(D[k]))}),signal:AbortSignal.timeout(90000)}),d=await r.json();if(!d.ok||d.ventas!==undefined&&d.ventas!==N.length)throw new Error(d.error);}
+        catch(e){throw new Error('El Sheet no confirmó que guardó las ventas. No se borró nada. Vuelve a cerrar el día en unos minutos');}
+        N.forEach(k=>env.add(k));S.set('enviadas',JSON.stringify([...env]));S.del('dudosas');
+      }
+    }
+    mio=false;let limpio=true;try{await quita(K);K.forEach(k=>{delete comandas[k];vistas.delete(k);});S.set('vistas',JSON.stringify([...vistas]));}catch(e){limpio=false;}
+    cerrarDlg();location.hash='#caja';pintar();toast(PRUEBA?'Día cerrado en la prueba. No se mandó a Sheets':limpio?'Día cerrado. El Sheet confirmó '+K.length+' venta'+(K.length>1?'s':''):'Las ventas ya están en el Sheet. La caja se limpia sola cuando vuelva internet',!limpio);
+  }catch(e){await suelta();falla(e);}
+  finally{cerrando=false;pon('Guardar y cerrar el día',false);}
 }
 // ── En vivo ──
 function pitido(){try{const c=new(window.AudioContext||webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.setValueAtTime(.3,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.4);o.start();o.stop(c.currentTime+.4);}catch(e){}}
@@ -259,26 +311,32 @@ async function poll(){
   if(!App.fb||Caja.ocupado)return;let d;
   try{d=await App.json('/comandas')||{};}catch(e){App.estado(false);return;}
   if(Caja.ocupado)return;App.estado(true);
-  const nuevas=Object.keys(d).filter(k=>!vistas.has(k)),f=JSON.stringify(d);
+  // Ventas que el Sheet ya confirmó pero no se alcanzaron a quitar de la caja
+  if(App.esCaja&&!cerrando){const L=JSON.parse(S.get('enviadas')||'[]').filter(k=>d[k]);if(L.length)try{await quita(L);L.forEach(k=>delete d[k]);}catch(e){return;}}
+  const nuevas=Object.keys(d).filter(k=>!vistas.has(k)),f=fechaTxt()+JSON.stringify(d);
   comandas=d;
   if(nuevas.length){
     // Solo se imprimen solas las comandas de local; las de Uber se capturan ya entregadas, así que no avisan ni gastan papel.
     // La caja imprime lo que no haya visto, aunque se haya recargado. Los demás equipos solo avisan de lo que va llegando.
     const locales=nuevas.filter(k=>!esUE(d[k]));
-    if(locales.length&&(App.esCaja||!primera)){aviso=locales[locales.length-1];if(App.esCaja){pitido();if(S.get('impresora'))papel(locales);}}
+    if(locales.length&&(App.esCaja||!primera)){aviso=locales[locales.length-1];if(App.esCaja){pitido();if(S.get('impresora')){
+      // Solo sale lo de hoy que falta servir. Lo ya cobrado hace rato, como cuando la compu estuvo apagada, se ofrece en el aviso.
+      const H=locales.filter(k=>esHoy(d[k])),va=k=>!d[k].cobro||Date.now()-(d[k].timestamp||0)<6e5;
+      H.filter(k=>!va(k)).forEach(k=>sinPapel.add(k));guardaPapel();papel(H.filter(va));
+    }}}
     // Se marcan antes de imprimir: si la impresora tarda, la siguiente vuelta no las manda otra vez
     nuevas.forEach(k=>vistas.add(k));for(const k of vistas)if(!d[k])vistas.delete(k);S.set('vistas',JSON.stringify([...vistas]));
   }
   if(App.esCaja){ // lo agregado después; si la comanda apenas llegó, ya va incluido en su papel
     const T=Object.keys(d).flatMap(k=>esUE(d[k])?[]:Object.keys(d[k].cocina||{}).map(n=>k+'|'+n)),ya=new Set(JSON.parse(S.get('agregados')||'[]')),X=T.filter(t=>!ya.has(t));
-    if(X.length||ya.size>T.length){S.set('agregados',JSON.stringify(T));const P=X.filter(t=>!nuevas.includes(t.split('|')[0]));if(P.length&&S.get('impresora'))papel(P);}
+    if(X.length||ya.size>T.length){S.set('agregados',JSON.stringify(T));const P=X.filter(t=>{const k=t.split('|')[0];return!nuevas.includes(k)&&esHoy(d[k])&&!d[k].cobro;});if(P.length&&S.get('impresora'))papel(P);}
   }
   primera=false;if(f!==firma||nuevas.length){firma=f;if(App.vista==='caja')pintar();if(App.vista==='ventas'&&App.dentro)App.vistas.ventas.hoy();}
 }
 v.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const k=elegida(),a=b.dataset.a,d=b.dataset;
   if(d.f){filtro=d.f;pintar();}else if(d.e)ponEstado(k,d.e);else if(d.q)cantidad(k,+d.pi,+d.ii,+d.q);
-  else if(a==='uber')uber();else if(a==='corte')Promise.race([poll(),new Promise(r=>setTimeout(r,2500))]).then(corte);else if(a==='papel'){papel(faltaPapel());pintar();}else if(a==='papelNo'){faltaPapel().forEach(k=>sinPapel.delete(k));guardaPapel();pintar();}else if(a==='comanda')imprimir(TK.comanda(comandas[k]));else if(a==='cobrar')cobrar(k);else if(a==='dividir')cobrar(k,{dividir:true});else if(a==='agregar')agregar(k);else if(a==='editar'){if(editar===k)aCocina(k);editar=editar===k?'':k;pintar();}
+  else if(a==='uber')uber();else if(a==='corte')Promise.race([poll(),new Promise(r=>setTimeout(r,2500))]).then(()=>corte(d.dia));else if(a==='papel'){papel(faltaPapel());pintar();}else if(a==='papelNo'){faltaPapel().forEach(k=>sinPapel.delete(k));guardaPapel();pintar();}else if(a==='comanda')imprimir(TK.comanda(comandas[k]));else if(a==='cobrar')cobrar(k);else if(a==='dividir')cobrar(k,{dividir:true});else if(a==='agregar')agregar(k);else if(a==='editar'){if(editar===k)aCocina(k);editar=editar===k?'':k;pintar();}
   else if(a==='imprimir')imprimir(comandas[k].papel?TicketUber.dePapel(comandas[k]):esUE(comandas[k])?TK.cuenta(comandas[k]):cuentaDe(grupo(k).map(x=>comandas[x])));else if(a==='cancelar')cancelar(k);else if(a==='ubCon'||a==='ubVisto'||a==='ubPapel')TicketUber.accion(a);else if(a==='revisado')revisado(k);else if(a==='ver'){const x=aviso;aviso=null;location.hash='#caja/'+encodeURIComponent(x);pintar();}
   else if(a==='ejemplo')ejemplo().catch(()=>toast('No se pudieron cargar',true));
 });

@@ -116,14 +116,18 @@ const papel=(T,A,c)=>({total:T.pagado??A.sub??0,nota:c.nota,desechables:limpio(T
 const dePapel=c=>TK.uber(c);
 // Registra una sola vez por código y día, aunque se reimprima o ya lo hayan capturado a mano
 const reg=()=>{try{return JSON.parse(S.get('uber_ya')||'[]');}catch(e){return[];}};
+const apunta=k=>S.set('uber_ya',JSON.stringify([...reg(),k].slice(-400)));
+const capturado=c=>{const[d,m,a]=c.fecha.split('/');apunta('ue'+a+m+d+'-'+String(c.codigoUE).toUpperCase());}; // los capturados a mano tampoco se repiten
 async function registrar(T){
   const A=armar(T),k=clave(T),c=comanda(T,A);
   if(!T.items.length)throw new Error('No se leyeron los platillos');
-  if(T.cuando&&T.cuando.toDateString()!==new Date().toDateString())return{c,A,otro:true};
+  // Un ticket de días pasados entra con su propia fecha y queda por revisar, por si ese día ya lo habían capturado a mano
+  const otro=!esHoy(c),dias=(Date.now()-c.timestamp)/864e5;
+  if(otro){if(dias>7||dias<-1)return{c,A,viejo:true};c.revisar=[c.revisar,'es del '+diaDe(c.fecha,true)+', confirma que no esté ya en el corte de ese día'].filter(Boolean).join('. ');}
   if(T.codigo){const d=await App.json('/comandas')||{};if(reg().includes(k)||d[k]||Object.values(d).some(x=>x.canal==='ubereats'&&String(x.codigoUE).toUpperCase()===T.codigo&&x.fecha===c.fecha))return{c,A,ya:true};}
-  await App.json('/comandas/'+k,{m:'PUT',v:c});S.set('uber_ya',JSON.stringify([...reg(),k].slice(-400)));return{c,A};
+  await App.json('/comandas/'+k,{m:'PUT',v:c});apunta(k);return{c,A,otro};
 }
-const avisar=r=>r.otro?toast('El pedido '+r.c.codigoUE+' es de otro día, no se registró',true):r.ya?toast('El pedido '+r.c.codigoUE+' ya estaba registrado'):toast('Uber '+r.c.codigoUE+' registrado'+(r.c.revisar?'. Hay algo por revisar':''),!!r.c.revisar);
+const avisar=r=>r.viejo?(mal='El pedido '+r.c.codigoUE+' es del '+diaDe(r.c.fecha,true)+' y no se registró por ser muy viejo',App.vista==='caja'&&Caja.pintar()):r.otro&&!r.ya?toast('El pedido '+r.c.codigoUE+' se registró en el '+diaDe(r.c.fecha,true)+'. Revísalo',true):r.ya?toast('El pedido '+r.c.codigoUE+' ya estaba registrado'):toast('Uber '+r.c.codigoUE+' registrado'+(r.c.revisar?'. Hay algo por revisar':''),!!r.c.revisar);
 async function archivo(f){const T=leer(await renglones(new Uint8Array(await f.arrayBuffer())));if(!T.esUber)throw new Error('Ese PDF no es un ticket de Uber');if(App.esCaja)await sacar(comanda(T,armar(T)));const r=await registrar(T);avisar(r);await Caja.poll();return r;}
 
 // ── La carpeta que vigila la compu de la caja ──
@@ -174,6 +178,6 @@ function banner(){
 }
 async function reimprimir(){const L=sinPapel;sinPapel=[];Caja.pintar();for(const c of L)if(!await Caja.imprimir(dePapel(c)))sinPapel.push(c);Caja.pintar();}
 const accion=a=>{if(a==='ubPapel')reimprimir();else if(a==='ubVisto'){mal='';Caja.pintar();}else conectar().catch(e=>toast(e.message,true));};
-return{leer,renglones,armar,comanda,papel,dePapel,producto,fecha,dinero,archivo,revisar,conectar,arrancar,banner,accion,get estado(){return estado;},get carpeta(){return dir&&dir.name;}};
+return{capturado,leer,renglones,armar,comanda,papel,dePapel,producto,fecha,dinero,archivo,revisar,conectar,arrancar,banner,accion,get estado(){return estado;},get carpeta(){return dir&&dir.name;}};
 })();
 TicketUber.arrancar();
